@@ -65,7 +65,7 @@ export default function QuestionCard({
         ? 'var(--accent-warning)'
         : difficulty === 3
           ? 'var(--accent-danger)'
-          : '#a855f7';
+          : 'var(--accent-purple)';
 
   return (
     <div
@@ -103,7 +103,7 @@ export default function QuestionCard({
                   cursor: 'pointer',
                   padding: '3px 8px',
                   borderRadius: 'var(--radius-sm)',
-                  backgroundColor: selected ? 'rgba(59, 130, 246, 0.18)' : 'var(--bg-card)',
+                  backgroundColor: selected ? 'var(--accent-primary-soft)' : 'var(--bg-card)',
                   border: selected ? '1px solid var(--accent-primary)' : '1px solid var(--border-color)',
                   userSelect: 'none',
                 }}
@@ -119,7 +119,7 @@ export default function QuestionCard({
                     cursor: 'pointer',
                   }}
                 />
-                <span style={{ fontSize: '11px', fontWeight: 700, color: selected ? '#93c5fd' : 'var(--text-secondary)' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: selected ? 'var(--accent-primary-text)' : 'var(--text-secondary)' }}>
                   {selected ? 'Selected' : 'Select'}
                 </span>
               </label>
@@ -144,7 +144,7 @@ export default function QuestionCard({
                 fontSize: '12px',
                 fontWeight: 700,
                 color: 'var(--accent-primary)',
-                backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                backgroundColor: 'var(--accent-primary-soft)',
                 padding: '2px 8px',
                 borderRadius: 'var(--radius-sm)',
               }}
@@ -182,7 +182,7 @@ export default function QuestionCard({
                 fontSize: '10px',
                 fontWeight: 700,
                 color: 'var(--accent-success)',
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                backgroundColor: 'var(--accent-success-soft)',
                 border: '1px solid rgba(16, 185, 129, 0.3)',
                 padding: '2px 8px',
                 borderRadius: 'var(--radius-full)',
@@ -195,13 +195,13 @@ export default function QuestionCard({
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#fbbf24',
-                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                  color: 'var(--accent-warning-text)',
+                  backgroundColor: 'var(--accent-warning-soft)',
                   padding: '3px 9px',
                   borderRadius: 'var(--radius-full)',
                 }}
               >
-                AWAITING EDUCATOR REVIEW
+                WAITING FOR APPROVAL
               </span>
             )}
           </div>
@@ -310,7 +310,7 @@ export default function QuestionCard({
                     marginBottom: '4px',
                   }}
                 >
-                  Pedagogical Explanation:
+                  Answer Explanation:
                 </label>
                 <input
                   type="text"
@@ -391,7 +391,7 @@ export default function QuestionCard({
                     style={{
                       padding: '10px 14px',
                       borderRadius: 'var(--radius-md)',
-                      backgroundColor: isCorrect ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-card)',
+                      backgroundColor: isCorrect ? 'var(--accent-success-soft)' : 'var(--bg-card)',
                       border: isCorrect
                         ? '1px solid var(--accent-success)'
                         : '1px solid var(--border-color)',
@@ -399,7 +399,7 @@ export default function QuestionCard({
                       alignItems: 'center',
                       gap: '10px',
                       fontSize: '13.5px',
-                      color: isCorrect ? '#6ee7b7' : 'var(--text-secondary)',
+                      color: isCorrect ? 'var(--accent-success-text)' : 'var(--text-secondary)',
                       fontWeight: isCorrect ? 600 : 400,
                     }}
                   >
@@ -414,7 +414,7 @@ export default function QuestionCard({
                         alignItems: 'center',
                         justifyContent: 'center',
                         fontSize: '11px',
-                        color: isCorrect ? '#000000' : 'var(--text-muted)',
+                        color: isCorrect ? '#ffffff' : 'var(--text-muted)',
                         fontWeight: 700,
                         flexShrink: 0,
                       }}

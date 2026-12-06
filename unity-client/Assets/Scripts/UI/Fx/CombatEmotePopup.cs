@@ -49,7 +49,7 @@ namespace KnowledgeWarrior.UI
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(230f, 64f);
+            rt.sizeDelta = new Vector2(310f, 84f);
             rt.anchoredPosition = anchoredPosition;
             rt.localScale = Vector3.one * 0.3f;
 
@@ -104,8 +104,8 @@ namespace KnowledgeWarrior.UI
             iconRt.anchorMin = new Vector2(0f, 0.5f);
             iconRt.anchorMax = new Vector2(0f, 0.5f);
             iconRt.pivot = new Vector2(0f, 0.5f);
-            iconRt.anchoredPosition = new Vector2(14f, 0f);
-            iconRt.sizeDelta = new Vector2(36f, 36f);
+            iconRt.anchoredPosition = new Vector2(16f, 0f);
+            iconRt.sizeDelta = new Vector2(48f, 48f);
             var iconImg = iconGo.AddComponent<Image>();
             iconImg.sprite = UISprites.GetEmoteIcon(emote);
             iconImg.color = accent;
@@ -118,7 +118,7 @@ namespace KnowledgeWarrior.UI
             var labelRt = (RectTransform)labelGo.transform;
             labelRt.anchorMin = Vector2.zero;
             labelRt.anchorMax = Vector2.one;
-            labelRt.offsetMin = new Vector2(58f, 6f);
+            labelRt.offsetMin = new Vector2(74f, 6f);
             labelRt.offsetMax = new Vector2(-12f, -6f);
 
             var tmp = labelGo.AddComponent<TextMeshProUGUI>();
@@ -127,8 +127,8 @@ namespace KnowledgeWarrior.UI
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
             tmp.enableAutoSizing = true;
-            tmp.fontSizeMin = 18f;
-            tmp.fontSizeMax = 26f;
+            tmp.fontSizeMax = UITypography.Size(20f);
+            tmp.fontSizeMin = UITypography.AutoMin(tmp.fontSizeMax);
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.richText = false;
             tmp.outlineWidth = 0.2f;

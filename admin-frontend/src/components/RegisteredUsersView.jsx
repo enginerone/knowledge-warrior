@@ -108,7 +108,7 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
             Registered Users Directory ({users.length})
           </h2>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Real-time PostgreSQL audit of every player account, verified email address, registration timestamp, learning progress, and account moderation controls.
+            Live list of all player accounts, verified emails, registration dates, game progress, and ban or delete controls.
           </p>
         </div>
 
@@ -170,7 +170,7 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
           backgroundColor: 'var(--accent-danger-glow)',
           border: '1px solid var(--accent-danger)',
           borderRadius: 'var(--radius-md)',
-          color: '#fca5a5',
+          color: 'var(--accent-danger-text)',
           fontSize: '13px',
           marginBottom: '20px',
         }}>
@@ -237,8 +237,8 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
                           borderRadius: '999px',
                           fontSize: '11px',
                           fontWeight: 700,
-                          backgroundColor: u.isRegisteredAccount ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                          color: u.isRegisteredAccount ? 'var(--accent-success)' : 'var(--accent-warning)',
+                          backgroundColor: u.isRegisteredAccount ? 'var(--accent-success-soft)' : 'var(--accent-warning-soft)',
+                          color: u.isRegisteredAccount ? 'var(--accent-success-text)' : 'var(--accent-warning-text)',
                         }}>
                           {u.isRegisteredAccount ? 'REGISTERED' : 'GUEST'}
                         </span>
@@ -248,9 +248,9 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
                             borderRadius: '999px',
                             fontSize: '11px',
                             fontWeight: 700,
-                            backgroundColor: 'rgba(239, 68, 68, 0.18)',
+                            backgroundColor: 'var(--accent-danger-soft)',
                             border: '1px solid rgba(239, 68, 68, 0.4)',
-                            color: '#fca5a5',
+                            color: 'var(--accent-danger-text)',
                           }}>
                             BANNED (DISABLED)
                           </span>
@@ -282,12 +282,12 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
                             fontWeight: 600,
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                             backgroundColor: u.isBanned
-                              ? 'rgba(16, 185, 129, 0.14)'
-                              : 'rgba(245, 158, 11, 0.14)',
+                              ? 'var(--accent-success-soft)'
+                              : 'var(--accent-warning-soft)',
                             border: u.isBanned
                               ? '1px solid var(--accent-success)'
                               : '1px solid var(--accent-warning)',
-                            color: u.isBanned ? '#6ee7b7' : '#fcd34d',
+                            color: u.isBanned ? 'var(--accent-success-text)' : 'var(--accent-warning-text)',
                           }}
                         >
                           {u.isBanned ? 'Unban' : 'Ban'}
@@ -302,9 +302,9 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
                             fontSize: '12px',
                             fontWeight: 600,
                             cursor: isBusy ? 'not-allowed' : 'pointer',
-                            backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                            backgroundColor: 'var(--accent-danger-soft)',
                             border: '1px solid var(--accent-danger)',
-                            color: '#fca5a5',
+                            color: 'var(--accent-danger-text)',
                           }}
                         >
                           Delete

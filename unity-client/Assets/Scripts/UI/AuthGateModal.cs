@@ -64,6 +64,18 @@ namespace KnowledgeWarrior.UI
         private Button _openInboxPreviewBtn;
         private TMP_InputField _serverUrlInput;
 
+        // Action buttons with server loading states
+        private Button _regSubmitBtn;
+        private TMP_Text _regSubmitLabel;
+        private Button _loginSubmitBtn;
+        private TMP_Text _loginSubmitLabel;
+        private Button _sendOtpBtn;
+        private TMP_Text _sendOtpLabel;
+        private Button _verifyOtpBtn;
+        private TMP_Text _verifyOtpLabel;
+        private Button _savePassBtn;
+        private TMP_Text _savePassLabel;
+
         private Action _onLoginSuccess;
 
         public static AuthGateModal EnsureOnCanvas(Canvas canvas, Action onLoginSuccess)
@@ -158,13 +170,13 @@ namespace KnowledgeWarrior.UI
             switch (page)
             {
                 case AuthPage.Register:
-                    _headerSubtitle.text = "Create a unique username and link a valid Gmail account for password recovery.";
+                    _headerSubtitle.text = "Create your warrior account with a unique username and a Gmail address for password recovery.";
                     break;
                 case AuthPage.Login:
                     _headerSubtitle.text = "Sign in with your registered username and password.";
                     break;
                 case AuthPage.ForgotPassword:
-                    _headerSubtitle.text = "Enter your registered Gmail account to receive a 6-digit OTP and set a new password.";
+                    _headerSubtitle.text = "Receive a 6-digit code by email, then choose a new password.";
                     break;
             }
         }
@@ -179,9 +191,11 @@ namespace KnowledgeWarrior.UI
             string pass = _regPasswordInput.text;
 
             SetFeedback("Creating your warrior account...", TextSoft);
+            UIButtonBusy.SetBusy(_regSubmitBtn, _regSubmitLabel, true, "CREATING ACCOUNT...");
 
             AuthManager.Instance.Register(user, email, pass, (success, msg) =>
             {
+                UIButtonBusy.SetBusy(_regSubmitBtn, _regSubmitLabel, false, idleTextOverride: "CREATE ACCOUNT");
                 if (!success)
                 {
                     SetFeedback(msg, Red);
@@ -247,9 +261,11 @@ namespace KnowledgeWarrior.UI
             string pass = _loginPasswordInput.text;
 
             SetFeedback("Signing in to your account...", TextSoft);
+            UIButtonBusy.SetBusy(_loginSubmitBtn, _loginSubmitLabel, true, "SIGNING IN...");
 
             AuthManager.Instance.Login(user, pass, (success, msg) =>
             {
+                UIButtonBusy.SetBusy(_loginSubmitBtn, _loginSubmitLabel, false, idleTextOverride: "SIGN IN");
                 if (!success)
                 {
                     SetFeedback(msg, Red);
@@ -271,8 +287,10 @@ namespace KnowledgeWarrior.UI
             if (_openInboxPreviewBtn != null) _openInboxPreviewBtn.gameObject.SetActive(false);
 
             SetFeedback("Sending 6-digit verification OTP to your email...", TextSoft);
+            UIButtonBusy.SetBusy(_sendOtpBtn, _sendOtpLabel, true, "SENDING CODE...");
             AuthManager.Instance.RequestPasswordResetOtp(email, (success, msg) =>
             {
+                UIButtonBusy.SetBusy(_sendOtpBtn, _sendOtpLabel, false, idleTextOverride: "SEND OTP CODE");
                 SetFeedback(msg, success ? Gold : Red);
                 if (success &&
                     SyncManager.IsLocalDevelopmentEnvironment &&
@@ -289,8 +307,10 @@ namespace KnowledgeWarrior.UI
             ApplyServerUrlIfEdited();
             if (AuthManager.Instance == null || AuthManager.Instance.IsBusy) return;
             SetFeedback("Verifying 6-digit OTP code...", TextSoft);
+            UIButtonBusy.SetBusy(_verifyOtpBtn, _verifyOtpLabel, true, "VERIFYING...");
             AuthManager.Instance.VerifyPasswordResetOtp(_forgotEmailInput.text, _forgotOtpInput.text, (success, msg) =>
             {
+                UIButtonBusy.SetBusy(_verifyOtpBtn, _verifyOtpLabel, false, idleTextOverride: "VERIFY CODE");
                 SetFeedback(msg, success ? Green : Red);
             });
         }
@@ -304,8 +324,10 @@ namespace KnowledgeWarrior.UI
             string newPass = _forgotNewPasswordInput.text;
 
             SetFeedback("Verifying OTP and updating your password...", TextSoft);
+            UIButtonBusy.SetBusy(_savePassBtn, _savePassLabel, true, "UPDATING PASSWORD...");
             AuthManager.Instance.ResetPasswordWithOtp(email, otp, newPass, (success, msg, resolvedUsername) =>
             {
+                UIButtonBusy.SetBusy(_savePassBtn, _savePassLabel, false, idleTextOverride: "CHANGE PASSWORD");
                 if (!success)
                 {
                     SetFeedback(msg, Red);
@@ -350,90 +372,118 @@ namespace KnowledgeWarrior.UI
             Stretch(backdrop.rectTransform);
             _modalGroup = backdrop.gameObject.AddComponent<CanvasGroup>();
 
-            var cardBorder = CreateImage("AuthCardBorder", backdrop.rectTransform, BorderColor);
-            float cardOffsetY = SyncManager.IsLocalDevelopmentEnvironment ? 72f : 24f;
-            Place(cardBorder.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, cardOffsetY), new Vector2(960, 896));
+            bool showDevBar = SyncManager.IsLocalDevelopmentEnvironment;
+            float cardBottom = showDevBar ? 190f : 40f;
 
-            if (SyncManager.IsLocalDevelopmentEnvironment)
-            {
-                var urlBar = CreateImage("ServerUrlBar", backdrop.rectTransform, PanelColor).rectTransform;
-                Place(urlBar, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(960, 62));
-                CreateText("ServerUrlLabel", urlBar, "API SERVER:", 18, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(150, 40)));
-                _serverUrlInput = CreateInputField("ServerUrlInput", urlBar, SyncManager.DefaultLocalApiUrl, false, new Vector2(70, -4), new Vector2(760, 48));
-                _serverUrlInput.text = SyncManager.Instance != null
-                    ? SyncManager.Instance.EffectiveApiBaseUrl
-                    : SyncManager.ResolveApiBaseUrl();
-                _serverUrlInput.onEndEdit.AddListener(val => SyncManager.SetCustomApiBaseUrl(val));
-            }
+            var cardBorder = CreateImage("AuthCardBorder", backdrop.rectTransform, BorderColor);
+            Stretch(cardBorder.rectTransform, 28, 28, 70, cardBottom);
 
             var card = CreateImage("AuthCardFill", cardBorder.rectTransform, PanelColor).rectTransform;
             Stretch(card, 2, 2, 2, 2);
+            UIDecorator.DecoratePanel(card, Cyan, 32f, 0.10f);
 
-            var logoFrame = CreateImage("BrandLogoFrame", card, new Color(Gold.r, Gold.g, Gold.b, 0.65f));
-            Place(logoFrame.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(118, 118));
+            var content = CreateScrollContent(card);
+
+            BuildBrandHeader(content);
+            BuildTabRow(content);
+
+            _feedbackText = CreateText("FeedbackText", content, string.Empty, FeedbackSize, Green, TextAlignmentOptions.Center, true, true);
+            SetMinHeight(_feedbackText.gameObject, 72f);
+
+            BuildRegisterPage(content);
+            BuildLoginPage(content);
+            BuildForgotPage(content);
+
+            if (showDevBar) BuildDevServerBar(backdrop.rectTransform);
+
+            ModalFx.Dress(_modalGroup, UIPalette.Cyan);
+            SwitchPage(AuthPage.Register);
+            _modalGroup.alpha = 0f;
+            _modalGroup.interactable = false;
+            _modalGroup.blocksRaycasts = false;
+        }
+
+        private const float TitleSize = 36f;
+        private const float SubtitleSize = 22f;
+        private const float FeedbackSize = 21f;
+        private const float LabelSize = 18f;
+        private const float InputSize = 23f;
+        private const float ButtonSize = 24f;
+        private const float InputHeight = 100f;
+        private const float ButtonHeight = 112f;
+
+        private void BuildBrandHeader(RectTransform content)
+        {
+            var logoHost = CreateContainer("LogoHost", content);
+            SetMinHeight(logoHost.gameObject, 170f);
+            var logoFrame = CreateImage("BrandLogoFrame", logoHost, new Color(Gold.r, Gold.g, Gold.b, 0.65f));
+            Place(logoFrame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 150));
             var logoImg = CreateImage("BrandLogo", logoFrame.rectTransform, Color.white);
             Stretch(logoImg.rectTransform, 3, 3, 3, 3);
             logoImg.sprite = UISprites.BrandLogo;
             logoImg.preserveAspect = true;
 
-            CreateText("BrandTitle", card, "KNOWLEDGE WARRIOR", 32, Gold, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -142), new Vector2(860, 40)));
+            CreateText("BrandTitle", content, "KNOWLEDGE WARRIOR", TitleSize, Gold, TextAlignmentOptions.Center, true);
+            _headerSubtitle = CreateText("HeaderSubtitle", content, string.Empty, SubtitleSize, TextSoft, TextAlignmentOptions.Center, false);
+            SetMinHeight(_headerSubtitle.gameObject, 96f);
+        }
 
-            _headerSubtitle = CreateText("HeaderSubtitle", card, "", 20, TextSoft, TextAlignmentOptions.Center, false,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -184), new Vector2(860, 44)));
+        private void BuildTabRow(RectTransform content)
+        {
+            var row = CreateRow("TabRow", content, 14f);
+            SetMinHeight(row.gameObject, 88f);
 
-            var regTabBtn = CreateButton("TabRegister", card, Cyan, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(1f, 1f), new Vector2(-10, -238), new Vector2(390, 54), "1. REGISTRATION PAGE", 22, DarkText, out _regTabLabel);
+            var regTabBtn = CreateButton("TabRegister", row, Cyan, "REGISTER", ButtonSize, DarkText, 88f, out _regTabLabel);
             _regTabBg = regTabBtn.GetComponent<Image>();
             regTabBtn.onClick.AddListener(() => SwitchPage(AuthPage.Register));
 
-            var loginTabBtn = CreateButton("TabLogin", card, InputBgColor, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0f, 1f), new Vector2(10, -238), new Vector2(390, 54), "2. LOGIN PAGE", 22, TextSoft, out _loginTabLabel);
+            var loginTabBtn = CreateButton("TabLogin", row, InputBgColor, "LOGIN", ButtonSize, TextSoft, 88f, out _loginTabLabel);
             _loginTabBg = loginTabBtn.GetComponent<Image>();
             loginTabBtn.onClick.AddListener(() => SwitchPage(AuthPage.Login));
+        }
 
-            _feedbackText = CreateText("FeedbackText", card, "", 22, Green, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -302), new Vector2(840, 56)));
-            _feedbackText.enableAutoSizing = true;
-            _feedbackText.fontSizeMin = 15f;
-            _feedbackText.fontSizeMax = 22f;
+        private void BuildRegisterPage(RectTransform content)
+        {
+            var page = CreateColumn("RegisterPage", content, 12f);
+            _registerPageRoot = page.gameObject;
 
-            var regRt = CreateContainer("RegisterPage", card);
-            _registerPageRoot = regRt.gameObject;
-
-            CreateLabel("LblUser", regRt, "UNIQUE USERNAME", new Vector2(0, -364));
-            _regUsernameInput = CreateInputField("RegUsername", regRt, "Enter a unique username", false, new Vector2(0, -400), new Vector2(800, 62));
+            CreateLabel(page, "USERNAME (MUST BE UNIQUE)");
+            _regUsernameInput = CreateInputField("RegUsername", page, "Enter a unique username", TMP_InputField.ContentType.Standard);
             _regUsernameInput.characterLimit = 30;
             _regUsernameInput.onEndEdit.AddListener(OnRegUsernameEdited);
 
-            CreateLabel("LblEmail", regRt, "VALID GMAIL ADDRESS (REQUIRED FOR PASSWORD RESET OTP)", new Vector2(0, -482));
-            _regEmailInput = CreateInputField("RegEmail", regRt, "Enter your valid @gmail.com address", false, new Vector2(0, -518), new Vector2(800, 62));
+            CreateLabel(page, "GMAIL ADDRESS (USED FOR PASSWORD RESET)");
+            _regEmailInput = CreateInputField("RegEmail", page, "Enter your valid Gmail address", TMP_InputField.ContentType.EmailAddress);
             _regEmailInput.onEndEdit.AddListener(OnRegEmailEdited);
 
-            CreateLabel("LblPass", regRt, "PASSWORD (MIN. 6 CHARACTERS)", new Vector2(0, -600));
-            _regPasswordInput = CreateInputField("RegPassword", regRt, "Create a strong password", true, new Vector2(0, -636), new Vector2(800, 62));
+            CreateLabel(page, "PASSWORD (AT LEAST 6 CHARACTERS)");
+            _regPasswordInput = CreatePasswordField("RegPassword", page, "Create a strong password");
 
-            var regSubmitBtn = CreateButton("RegisterSubmitBtn", regRt, Cyan, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(0, -728), new Vector2(800, 72), "REGISTER AND PROCEED TO LOGIN", 26, DarkText, out _);
-            regSubmitBtn.onClick.AddListener(OnRegisterSubmit);
+            AddSpacer(page, 8f);
+            _regSubmitBtn = CreateButton("RegisterSubmitBtn", page, Cyan, "CREATE ACCOUNT", ButtonSize, DarkText, ButtonHeight, out _regSubmitLabel);
+            _regSubmitBtn.onClick.AddListener(OnRegisterSubmit);
 
-            var loginRt = CreateContainer("LoginPage", card);
-            _loginPageRoot = loginRt.gameObject;
+            var haveAccount = CreateButton("HaveAccountBtn", page, Color.clear, "ALREADY HAVE AN ACCOUNT? LOGIN", LabelSize, Cyan, 80f, out _);
+            haveAccount.onClick.AddListener(() => SwitchPage(AuthPage.Login));
+        }
 
-            CreateLabel("LblLoginUser", loginRt, "REGISTERED USERNAME", new Vector2(0, -378));
-            _loginUsernameInput = CreateInputField("LoginUsername", loginRt, "Enter your registered username", false, new Vector2(0, -414), new Vector2(800, 64));
+        private void BuildLoginPage(RectTransform content)
+        {
+            var page = CreateColumn("LoginPage", content, 12f);
+            _loginPageRoot = page.gameObject;
 
-            CreateLabel("LblLoginPass", loginRt, "PASSWORD", new Vector2(0, -504));
-            _loginPasswordInput = CreateInputField("LoginPassword", loginRt, "Enter your password", true, new Vector2(0, -540), new Vector2(800, 64));
+            CreateLabel(page, "USERNAME");
+            _loginUsernameInput = CreateInputField("LoginUsername", page, "Enter your registered username", TMP_InputField.ContentType.Standard);
 
-            var loginSubmitBtn = CreateButton("LoginSubmitBtn", loginRt, Green, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(0, -638), new Vector2(800, 74), "SIGN IN", 26, DarkText, out _);
-            loginSubmitBtn.onClick.AddListener(OnLoginSubmit);
+            CreateLabel(page, "PASSWORD");
+            _loginPasswordInput = CreatePasswordField("LoginPassword", page, "Enter your password");
 
-            var forgotBtn = CreateButton("ForgotPasswordBtn", loginRt, Violet, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1f), new Vector2(0, -734), new Vector2(460, 56), "FORGOT PASSWORD? (EMAIL OTP)", 20, DarkText, out _);
-            forgotBtn.onClick.AddListener(() =>
+            AddSpacer(page, 8f);
+            _loginSubmitBtn = CreateButton("LoginSubmitBtn", page, Green, "SIGN IN", ButtonSize, DarkText, ButtonHeight, out _loginSubmitLabel);
+            _loginSubmitBtn.onClick.AddListener(OnLoginSubmit);
+
+            var forgot = CreateButton("ForgotPasswordBtn", page, Color.clear, "FORGOT PASSWORD?", LabelSize, Violet, 80f, out _);
+            forgot.onClick.AddListener(() =>
             {
                 if (!string.IsNullOrWhiteSpace(_regEmailInput.text) && string.IsNullOrWhiteSpace(_forgotEmailInput.text))
                 {
@@ -442,36 +492,36 @@ namespace KnowledgeWarrior.UI
                 SwitchPage(AuthPage.ForgotPassword);
             });
 
-            var forgotRt = CreateContainer("ForgotPasswordPage", card);
-            _forgotPageRoot = forgotRt.gameObject;
+            var needAccount = CreateButton("NeedAccountBtn", page, Color.clear, "NEW WARRIOR? CREATE AN ACCOUNT", LabelSize, Cyan, 80f, out _);
+            needAccount.onClick.AddListener(() => SwitchPage(AuthPage.Register));
+        }
 
-            CreateLabel("LblForgotEmail", forgotRt, "1. REGISTERED GMAIL ADDRESS", new Vector2(0, -364));
-            _forgotEmailInput = CreateInputField("ForgotEmail", forgotRt, "Enter your registered @gmail.com address", false, new Vector2(-120, -400), new Vector2(560, 60));
+        private void BuildForgotPage(RectTransform content)
+        {
+            var page = CreateColumn("ForgotPasswordPage", content, 12f);
+            _forgotPageRoot = page.gameObject;
 
-            var sendOtpBtn = CreateButton("SendOtpBtn", forgotRt, Gold, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(290, -400), new Vector2(220, 60), "SEND OTP", 22, DarkText, out _);
-            sendOtpBtn.onClick.AddListener(OnSendOtpClicked);
+            CreateLabel(page, "STEP 1: REGISTERED GMAIL ADDRESS");
+            _forgotEmailInput = CreateInputField("ForgotEmail", page, "Enter your registered Gmail address", TMP_InputField.ContentType.EmailAddress);
+            _sendOtpBtn = CreateButton("SendOtpBtn", page, Gold, "SEND OTP CODE", ButtonSize, DarkText, 92f, out _sendOtpLabel);
+            _sendOtpBtn.onClick.AddListener(OnSendOtpClicked);
 
-            CreateLabel("LblForgotOtp", forgotRt, "2. 6-DIGIT EMAIL OTP CODE", new Vector2(0, -482));
-            _forgotOtpInput = CreateInputField("ForgotOtp", forgotRt, "Enter 6-digit OTP from email", false, new Vector2(-120, -518), new Vector2(560, 60));
-            _forgotOtpInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+            CreateLabel(page, "STEP 2: 6-DIGIT CODE FROM YOUR EMAIL");
+            _forgotOtpInput = CreateInputField("ForgotOtp", page, "Enter the 6-digit code", TMP_InputField.ContentType.IntegerNumber);
             _forgotOtpInput.characterLimit = 6;
+            _verifyOtpBtn = CreateButton("VerifyOtpBtn", page, Cyan, "VERIFY CODE", ButtonSize, DarkText, 92f, out _verifyOtpLabel);
+            _verifyOtpBtn.onClick.AddListener(OnVerifyOtpOnlyClicked);
 
-            var verifyOtpBtn = CreateButton("VerifyOtpBtn", forgotRt, Cyan, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(290, -518), new Vector2(220, 60), "VERIFY OTP", 22, DarkText, out _);
-            verifyOtpBtn.onClick.AddListener(OnVerifyOtpOnlyClicked);
+            CreateLabel(page, "STEP 3: NEW PASSWORD (DIFFERENT FROM BEFORE)");
+            _forgotNewPasswordInput = CreatePasswordField("ForgotNewPass", page, "Enter your new password");
 
-            CreateLabel("LblNewPass", forgotRt, "3. NEW PASSWORD (MIN. 6 CHARS, DIFFERENT FROM PREVIOUS)", new Vector2(0, -600));
-            _forgotNewPasswordInput = CreateInputField("ForgotNewPass", forgotRt, "Enter a new password different from your previous one", true, new Vector2(0, -636), new Vector2(800, 60));
-
-            var savePassBtn = CreateButton("SaveNewPassBtn", forgotRt, Green, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(0, -722), new Vector2(800, 70), "CHANGE PASSWORD AND RETURN TO LOGIN", 24, DarkText, out _);
-            savePassBtn.onClick.AddListener(OnResetPasswordSubmit);
+            AddSpacer(page, 8f);
+            _savePassBtn = CreateButton("SaveNewPassBtn", page, Green, "CHANGE PASSWORD", ButtonSize, DarkText, ButtonHeight, out _savePassLabel);
+            _savePassBtn.onClick.AddListener(OnResetPasswordSubmit);
 
             if (SyncManager.IsLocalDevelopmentEnvironment)
             {
-                _openInboxPreviewBtn = CreateButton("OpenEmailInboxBtn", forgotRt, Violet, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                    new Vector2(0.5f, 1f), new Vector2(0, -806), new Vector2(460, 48), "OPEN LOCAL TEST INBOX (DEV ONLY)", 18, DarkText, out _);
+                _openInboxPreviewBtn = CreateButton("OpenEmailInboxBtn", page, Violet, "OPEN LOCAL TEST INBOX (DEVELOPMENT ONLY)", LabelSize, DarkText, 80f, out _);
                 _openInboxPreviewBtn.onClick.AddListener(() =>
                 {
                     if (AuthManager.Instance != null && !string.IsNullOrWhiteSpace(AuthManager.Instance.LastOtpPreviewUrl))
@@ -482,11 +532,85 @@ namespace KnowledgeWarrior.UI
                 _openInboxPreviewBtn.gameObject.SetActive(false);
             }
 
-            ModalFx.Dress(_modalGroup, UIPalette.Cyan);
-            SwitchPage(AuthPage.Register);
-            _modalGroup.alpha = 0f;
-            _modalGroup.interactable = false;
-            _modalGroup.blocksRaycasts = false;
+            var back = CreateButton("BackToLoginBtn", page, Color.clear, "BACK TO LOGIN", LabelSize, Cyan, 80f, out _);
+            back.onClick.AddListener(() => SwitchPage(AuthPage.Login));
+        }
+
+        private void BuildDevServerBar(RectTransform parent)
+        {
+            var bar = CreateImage("ServerUrlBar", parent, PanelColor).rectTransform;
+            bar.anchorMin = new Vector2(0, 0);
+            bar.anchorMax = new Vector2(1, 0);
+            bar.pivot = new Vector2(0.5f, 0);
+            bar.offsetMin = new Vector2(28, 40);
+            bar.offsetMax = new Vector2(-28, 170);
+
+            var column = CreateColumn("ServerUrlColumn", bar, 6f);
+            Stretch(column, 20, 20, 10, 10);
+            CreateText("ServerUrlLabel", column, "API SERVER", LabelSize, TextMuted, TextAlignmentOptions.MidlineLeft, true);
+            _serverUrlInput = CreateInputField("ServerUrlInput", column, SyncManager.DefaultLocalApiUrl, TMP_InputField.ContentType.Standard, 76f);
+            _serverUrlInput.text = SyncManager.Instance != null
+                ? SyncManager.Instance.EffectiveApiBaseUrl
+                : SyncManager.ResolveApiBaseUrl();
+            _serverUrlInput.onEndEdit.AddListener(val => SyncManager.SetCustomApiBaseUrl(val));
+        }
+
+        private static RectTransform CreateScrollContent(RectTransform card)
+        {
+            var scrollGo = new GameObject("AuthScroll", typeof(RectTransform));
+            scrollGo.layer = LayerMask.NameToLayer("UI");
+            scrollGo.transform.SetParent(card, false);
+            Stretch((RectTransform)scrollGo.transform, 0, 0, 0, 0);
+
+            var viewport = CreateImage("Viewport", scrollGo.transform, new Color(0, 0, 0, 0.004f));
+            Stretch(viewport.rectTransform);
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            var content = CreateColumn("Content", viewport.rectTransform, 14f);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = Vector2.zero;
+            content.offsetMax = Vector2.zero;
+            var layout = content.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(36, 36, 36, 48);
+            var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = scrollGo.AddComponent<ScrollRect>();
+            scroll.viewport = viewport.rectTransform;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 40f;
+            return content;
+        }
+
+        private static RectTransform CreateColumn(string name, Transform parent, float spacing)
+        {
+            var rt = CreateContainer(name, parent);
+            var layout = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            return rt;
+        }
+
+        private static RectTransform CreateRow(string name, Transform parent, float spacing)
+        {
+            var rt = CreateContainer(name, parent);
+            var layout = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+            return rt;
         }
 
         private static RectTransform CreateContainer(string name, Transform parent)
@@ -494,15 +618,29 @@ namespace KnowledgeWarrior.UI
             var go = new GameObject(name, typeof(RectTransform));
             go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
-            Stretch(rt);
-            return rt;
+            return (RectTransform)go.transform;
         }
 
-        private static void CreateLabel(string name, Transform parent, string text, Vector2 centerTopPos)
+        private static void SetMinHeight(GameObject go, float height)
         {
-            CreateText(name, parent, text, 19, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), centerTopPos, new Vector2(800, 28)));
+            if (!go.TryGetComponent<LayoutElement>(out var element))
+            {
+                element = go.AddComponent<LayoutElement>();
+            }
+            element.minHeight = height;
+            element.preferredHeight = height;
+        }
+
+        private static void AddSpacer(Transform parent, float height)
+        {
+            var spacer = CreateContainer("Spacer", parent);
+            SetMinHeight(spacer.gameObject, height);
+        }
+
+        private static void CreateLabel(Transform parent, string text)
+        {
+            var label = CreateText("Label", parent, text, LabelSize, TextMuted, TextAlignmentOptions.BottomLeft, true);
+            SetMinHeight(label.gameObject, 44f);
         }
 
         private static Image CreateImage(string name, Transform parent, Color color)
@@ -516,57 +654,87 @@ namespace KnowledgeWarrior.UI
         }
 
         private static TMP_Text CreateText(string name, Transform parent, string text, float size, Color color,
-            TextAlignmentOptions align, bool bold, Action<RectTransform> layout)
+            TextAlignmentOptions align, bool bold, bool autoSize = false)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
             t.color = color;
             t.alignment = align;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
-            layout?.Invoke((RectTransform)go.transform);
+            UITypography.Bind(t, size, autoSize: autoSize);
             return t;
         }
 
-        private static Button CreateButton(string name, Transform parent, Color bgColor,
-            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size,
-            string label, float fontSize, Color textColor, out TMP_Text labelText)
+        private static Button CreateButton(string name, Transform parent, Color bgColor, string label, float fontSize,
+            Color textColor, float height, out TMP_Text labelText)
         {
             var img = CreateImage(name, parent, bgColor);
-            Place(img.rectTransform, anchorMin, anchorMax, pivot, pos, size);
+            SetMinHeight(img.gameObject, height);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            img.gameObject.AddComponent<ButtonFX>();
-            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true, Stretch);
+            if (bgColor.a > 0.01f) img.gameObject.AddComponent<ButtonFX>();
+            else UITapPadding.Expand(img, 8f, 8f);
+            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true, true);
+            Stretch(labelText.rectTransform, 12, 12, 4, 4);
             return btn;
         }
 
-        private static TMP_InputField CreateInputField(string name, Transform parent, string placeholder, bool isPassword,
-            Vector2 centerTopPos, Vector2 size)
+        private static TMP_InputField CreateInputField(string name, Transform parent, string placeholder,
+            TMP_InputField.ContentType contentType, float height = InputHeight, float rightPadding = 24f)
         {
             var border = CreateImage(name + "Border", parent, BorderColor);
-            Place(border.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), centerTopPos, size);
+            SetMinHeight(border.gameObject, height);
 
             var bg = CreateImage(name, border.rectTransform, InputBgColor);
             Stretch(bg.rectTransform, 2, 2, 2, 2);
 
-            var textArea = new GameObject("TextArea", typeof(RectTransform)).GetComponent<RectTransform>();
-            textArea.SetParent(bg.rectTransform, false);
-            Stretch(textArea, 20, 20, 8, 8);
+            var textArea = CreateContainer("TextArea", bg.rectTransform);
+            Stretch(textArea, 24, rightPadding, 8, 8);
 
-            var placeholderTxt = CreateText("Placeholder", textArea, placeholder, 23, TextMuted, TextAlignmentOptions.MidlineLeft, false, Stretch);
-            var inputTxt = CreateText("Text", textArea, "", 25, TextMain, TextAlignmentOptions.MidlineLeft, false, Stretch);
+            var placeholderTxt = CreateText("Placeholder", textArea, placeholder, InputSize, TextMuted, TextAlignmentOptions.MidlineLeft, false);
+            Stretch(placeholderTxt.rectTransform);
+            placeholderTxt.fontStyle = FontStyles.Italic;
+            var inputTxt = CreateText("Text", textArea, string.Empty, InputSize, TextMain, TextAlignmentOptions.MidlineLeft, false);
+            Stretch(inputTxt.rectTransform);
 
             var input = bg.gameObject.AddComponent<TMP_InputField>();
             input.textViewport = textArea;
             input.textComponent = inputTxt;
             input.placeholder = placeholderTxt;
-            input.contentType = isPassword ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard;
+            input.contentType = contentType;
+            input.lineType = TMP_InputField.LineType.SingleLine;
             input.characterLimit = 64;
+            return input;
+        }
+
+        private static TMP_InputField CreatePasswordField(string name, Transform parent, string placeholder)
+        {
+            var input = CreateInputField(name, parent, placeholder, TMP_InputField.ContentType.Password, InputHeight, 170f);
+
+            var toggleImg = CreateImage("ShowHideToggle", input.transform, new Color(Cyan.r, Cyan.g, Cyan.b, 0.16f));
+            var toggleRt = toggleImg.rectTransform;
+            toggleRt.anchorMin = new Vector2(1, 0);
+            toggleRt.anchorMax = new Vector2(1, 1);
+            toggleRt.pivot = new Vector2(1, 0.5f);
+            toggleRt.offsetMin = new Vector2(-150, 10);
+            toggleRt.offsetMax = new Vector2(-10, -10);
+            var toggleBtn = toggleImg.gameObject.AddComponent<Button>();
+            toggleBtn.targetGraphic = toggleImg;
+            UITapPadding.Expand(toggleImg, 8f, 8f);
+            var toggleLabel = CreateText("Label", toggleRt, "SHOW", LabelSize, Cyan, TextAlignmentOptions.Center, true);
+            Stretch(toggleLabel.rectTransform);
+
+            toggleBtn.onClick.AddListener(() =>
+            {
+                bool hidden = input.contentType == TMP_InputField.ContentType.Password;
+                input.contentType = hidden ? TMP_InputField.ContentType.Standard : TMP_InputField.ContentType.Password;
+                toggleLabel.text = hidden ? "HIDE" : "SHOW";
+                input.ForceLabelUpdate();
+            });
             return input;
         }
 
@@ -591,4 +759,3 @@ namespace KnowledgeWarrior.UI
         }
     }
 }
-

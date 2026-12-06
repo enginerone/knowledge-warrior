@@ -91,10 +91,11 @@ namespace KnowledgeWarrior.UI
         private float _playerHpTarget = 1f, _playerGhost = 1f, _playerHpShown = 1f;
         private float _enemyHpTarget = 1f, _enemyGhost = 1f, _enemyHpShown = 1f;
         private float _ghostDelay;
-        private Coroutine _feedbackRoutine, _resultRoutine, _panelRoutine;
+        private Coroutine _feedbackRoutine, _resultRoutine, _panelRoutine, _bannerRoutine;
         private GameObject _safeAreaObject;
         private BattleHudHandles _hudFx;
         private float _xpTarget, _xpShown;
+        private TMP_Text _continueButtonLabel;
 
         public void Initialize(Action<int> onAnswer, Action onContinue, Action onResult)
         {
@@ -124,10 +125,14 @@ namespace KnowledgeWarrior.UI
 
             for (int i = 0; i < answerButtons.Length; i++)
             {
-                if (answerButtons[i] != null) answerButtons[i].Bind(i, SelectAnswer);
+                if (answerButtons[i] == null) continue;
+                answerButtons[i].Bind(i, SelectAnswer);
+                answerButtons[i].ApplyTypography();
             }
             continueButton.onClick.AddListener(() => _onContinue?.Invoke());
+            _continueButtonLabel = continueButton != null ? continueButton.GetComponentInChildren<TMP_Text>(true) : null;
             resultButton.onClick.AddListener(() => _onResult?.Invoke());
+            ConfigureResultLayout();
             EnsureSecondaryResultButton();
 
             SetGroup(feedbackGroup, false);
@@ -137,11 +142,69 @@ namespace KnowledgeWarrior.UI
             if (streakText != null) streakText.text = string.Empty;
         }
 
+        private void ConfigureResultLayout()
+        {
+            if (resultCard != null)
+            {
+                resultCard.anchorMin = new Vector2(0.5f, 0.5f);
+                resultCard.anchorMax = new Vector2(0.5f, 0.5f);
+                resultCard.pivot = new Vector2(0.5f, 0.5f);
+                resultCard.anchoredPosition = Vector2.zero;
+                resultCard.sizeDelta = new Vector2(PortraitLayoutController.ResultCardWidth, PortraitLayoutController.ResultCardHeight);
+            }
+
+            if (resultTitle != null)
+            {
+                var rt = (RectTransform)resultTitle.transform;
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.offsetMin = new Vector2(36f, -142f);
+                rt.offsetMax = new Vector2(-36f, -44f);
+                resultTitle.characterSpacing = 2f;
+                resultTitle.textWrappingMode = TextWrappingModes.NoWrap;
+                resultTitle.overflowMode = TextOverflowModes.Truncate;
+                UITypography.Bind(resultTitle, 44f, autoSize: true, customDesignMin: 18f);
+            }
+
+            if (resultBody != null)
+            {
+                var rt = (RectTransform)resultBody.transform;
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.offsetMin = new Vector2(44f, 156f);
+                rt.offsetMax = new Vector2(-44f, -158f);
+                resultBody.lineSpacing = 8f;
+                resultBody.textWrappingMode = TextWrappingModes.Normal;
+                resultBody.overflowMode = TextOverflowModes.Truncate;
+                UITypography.Bind(resultBody, 24f, autoSize: true, customDesignMin: 16f);
+            }
+
+            ConfigureResultButtonLabel(resultButtonLabel);
+        }
+
+        private static void ConfigureResultButtonLabel(TMP_Text label)
+        {
+            if (label == null) return;
+            var rt = (RectTransform)label.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(24f, 8f);
+            rt.offsetMax = new Vector2(-24f, -8f);
+            label.characterSpacing = 1.5f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Truncate;
+            UITypography.Bind(label, 24f, autoSize: true, customDesignMin: 15f);
+        }
+
         private void EnsureSecondaryResultButton()
         {
             if (_secondaryResultButton != null || resultButton == null || resultCard == null) return;
 
-            var clone = Instantiate(resultButton.gameObject, resultCard);
+            Transform buttonParent = resultButton.transform.parent != null ? resultButton.transform.parent : resultCard;
+            var clone = Instantiate(resultButton.gameObject, buttonParent);
             clone.name = "SecondaryResultButton";
             _secondaryResultButton = clone.GetComponent<Button>();
             _secondaryResultButtonLabel = clone.GetComponentInChildren<TMP_Text>(true);
@@ -150,6 +213,7 @@ namespace KnowledgeWarrior.UI
             if (_secondaryResultButtonLabel != null)
             {
                 _secondaryResultButtonLabel.color = new Color(0.93f, 0.95f, 1f, 1f);
+                ConfigureResultButtonLabel(_secondaryResultButtonLabel);
             }
             _secondaryResultButton.onClick.RemoveAllListeners();
             _secondaryResultButton.onClick.AddListener(() => _onSecondaryResult?.Invoke());
@@ -246,14 +310,38 @@ namespace KnowledgeWarrior.UI
         public void SetTurn(TurnType turn)
         {
             bool attack = turn == TurnType.Attack;
-            turnText.text = attack ? "ATTACK" : "DEFEND";
-            turnBadge.color = attack ? attackColor : defendColor;
-            turnHintText.text = attack ? "Answer correctly to strike!" : "Answer correctly to block!";
+            Color accent = attack ? attackColor : defendColor;
+            turnText.text = attack ? "YOUR ATTACK" : "DEFEND";
+            turnBadge.color = accent;
+            turnHintText.text = attack
+                ? "Answer accurately to strike the monster!"
+                : "Monster incoming! Answer accurately to block!";
+
+            if (questionPanel != null && questionPanel.GetComponent<Image>() is Image borderImg)
+            {
+                borderImg.color = new Color(accent.r, accent.g, accent.b, 0.55f);
+            }
+            _hudFx?.questionPanel?.SetAccent(accent);
             UIMotion.Punch(turnBadge.rectTransform, 0.18f, 0.32f);
+        }
+
+        public void TriggerTurnBanner(TurnType turn)
+        {
+            if (bannerGroup == null || bannerTitle == null || bannerSubtitle == null) return;
+            bool attack = turn == TurnType.Attack;
+            string title = attack ? "YOUR ATTACK" : "DEFEND";
+            string subtitle = attack
+                ? "Strike the monster with a correct answer!"
+                : "Block the incoming strike with a correct answer!";
+            Color color = attack ? attackColor : defendColor;
+
+            if (_bannerRoutine != null) StopCoroutine(_bannerRoutine);
+            _bannerRoutine = StartCoroutine(ShowQuickTurnBannerRoutine(title, subtitle, color));
         }
 
         public void ShowQuestion(QuestionData q)
         {
+            SetContinueButtonBusy(false);
             string modeLabel = q.GetQuestionModeLabel();
             string tierLabel = q.GetAlignedTierLabel();
             topicText.text = $"[{modeLabel}]  {q.subject}  ·  {q.topic}  ·  {tierLabel}";
@@ -308,12 +396,27 @@ namespace KnowledgeWarrior.UI
 
         public void ShowFeedback(bool correct, string headline, string explanation)
         {
+            SetContinueButtonBusy(false);
             feedbackTitle.text = headline;
-            feedbackTitle.color = correct ? correctColor : wrongColor;
+            feedbackTitle.color = correct ? UIAccessibility.FeedbackCorrectColor : UIAccessibility.FeedbackWrongColor;
             feedbackBody.text = string.IsNullOrWhiteSpace(explanation) ? "" : explanation;
             if (_feedbackRoutine != null) StopCoroutine(_feedbackRoutine);
             _feedbackRoutine = StartCoroutine(FadeGroup(feedbackGroup, true, 0.2f));
             UIMotion.Pop((RectTransform)feedbackGroup.transform, 0.94f, 0.3f);
+        }
+
+        public void SetContinueButtonBusy(bool busy, string busyLabel = "SAVING RESULT...")
+        {
+            UIButtonBusy.SetBusy(continueButton, _continueButtonLabel, busy, busyLabel, busy ? null : "CONTINUE");
+        }
+
+        public void SetResultButtonBusy(bool busy, string busyLabel = "PLEASE WAIT...")
+        {
+            UIButtonBusy.SetBusy(resultButton, resultButtonLabel, busy, busyLabel);
+            if (_secondaryResultButton != null)
+            {
+                _secondaryResultButton.interactable = !busy;
+            }
         }
 
         public void HideQuestionPanel()
@@ -346,6 +449,22 @@ namespace KnowledgeWarrior.UI
 
         public IEnumerator ShowBanner(string title, string subtitle, Color color)
         {
+            if (_bannerRoutine != null)
+            {
+                StopCoroutine(_bannerRoutine);
+                _bannerRoutine = null;
+            }
+            yield return ShowBannerRoutine(title, subtitle, color, 0.3f, 1.1f, 0.3f);
+        }
+
+        private IEnumerator ShowQuickTurnBannerRoutine(string title, string subtitle, Color color)
+        {
+            yield return ShowBannerRoutine(title, subtitle, color, 0.18f, 0.65f, 0.22f);
+            _bannerRoutine = null;
+        }
+
+        private IEnumerator ShowBannerRoutine(string title, string subtitle, Color color, float inDur, float holdDur, float outDur)
+        {
             bannerTitle.text = title;
             bannerTitle.color = color;
             bannerSubtitle.text = subtitle;
@@ -354,18 +473,20 @@ namespace KnowledgeWarrior.UI
             var rt = (RectTransform)bannerGroup.transform;
             float t = 0f;
             bannerGroup.alpha = 0f;
+            bannerGroup.interactable = false;
+            bannerGroup.blocksRaycasts = false;
             bannerGroup.gameObject.SetActive(true);
-            while (t < 0.3f)
+            while (t < inDur)
             {
                 t += Time.unscaledDeltaTime;
-                float k = Mathf.Clamp01(t / 0.3f);
+                float k = Mathf.Clamp01(t / inDur);
                 bannerGroup.alpha = k;
                 rt.localScale = new Vector3(1f, Mathf.Lerp(0.2f, 1f, 1f - (1f - k) * (1f - k)), 1f);
                 yield return null;
             }
             rt.localScale = Vector3.one;
-            yield return new WaitForSecondsRealtime(1.1f);
-            yield return FadeGroup(bannerGroup, false, 0.3f);
+            yield return new WaitForSecondsRealtime(holdDur);
+            yield return FadeGroup(bannerGroup, false, outDur);
         }
 
         public void ShowResult(
@@ -376,7 +497,9 @@ namespace KnowledgeWarrior.UI
             string secondaryLabel = null,
             Action onSecondary = null)
         {
+            ConfigureResultLayout();
             EnsureSecondaryResultButton();
+            SetResultButtonBusy(false);
             resultTitle.text = title;
             resultTitle.color = accent;
             resultBody.text = body;
@@ -390,24 +513,29 @@ namespace KnowledgeWarrior.UI
             if (hasSecondary)
             {
                 _secondaryResultButton.gameObject.SetActive(true);
-                if (_secondaryResultButtonLabel != null) _secondaryResultButtonLabel.text = secondaryLabel;
+                if (_secondaryResultButtonLabel != null)
+                {
+                    _secondaryResultButtonLabel.text = secondaryLabel;
+                    ConfigureResultButtonLabel(_secondaryResultButtonLabel);
+                }
                 var secRt = (RectTransform)_secondaryResultButton.transform;
                 if (primaryRt != null)
                 {
                     primaryRt.anchorMin = new Vector2(0.5f, 0f);
                     primaryRt.anchorMax = new Vector2(0.5f, 0f);
                     primaryRt.pivot = new Vector2(0.5f, 0f);
-                    primaryRt.anchoredPosition = new Vector2(0f, 108f);
-                    primaryRt.sizeDelta = new Vector2(760f, 68f);
+                    primaryRt.anchoredPosition = new Vector2(0f, 138f);
+                    primaryRt.sizeDelta = new Vector2(860f, 92f);
                 }
                 secRt.anchorMin = new Vector2(0.5f, 0f);
                 secRt.anchorMax = new Vector2(0.5f, 0f);
                 secRt.pivot = new Vector2(0.5f, 0f);
-                secRt.anchoredPosition = new Vector2(0f, 26f);
-                secRt.sizeDelta = new Vector2(760f, 68f);
+                secRt.anchoredPosition = new Vector2(0f, 28f);
+                secRt.sizeDelta = new Vector2(860f, 92f);
                 if (bodyRt != null)
                 {
-                    bodyRt.offsetMin = new Vector2(bodyRt.offsetMin.x, 194f);
+                    bodyRt.offsetMin = new Vector2(44f, 254f);
+                    bodyRt.offsetMax = new Vector2(-44f, -158f);
                 }
             }
             else
@@ -419,11 +547,12 @@ namespace KnowledgeWarrior.UI
                     primaryRt.anchorMax = new Vector2(0.5f, 0f);
                     primaryRt.pivot = new Vector2(0.5f, 0f);
                     primaryRt.anchoredPosition = new Vector2(0f, 34f);
-                    primaryRt.sizeDelta = new Vector2(700f, 74f);
+                    primaryRt.sizeDelta = new Vector2(860f, 96f);
                 }
                 if (bodyRt != null)
                 {
-                    bodyRt.offsetMin = new Vector2(bodyRt.offsetMin.x, 128f);
+                    bodyRt.offsetMin = new Vector2(44f, 156f);
+                    bodyRt.offsetMax = new Vector2(-44f, -158f);
                 }
             }
 

@@ -30,6 +30,7 @@ namespace KnowledgeWarrior.UI
         public RectTransform playerHud;
         public RectTransform enemyHud;
         public RectTransform coinHud;
+        public FxPanel questionPanel;
         public FxPanel resultPanel;
     }
 
@@ -49,7 +50,7 @@ namespace KnowledgeWarrior.UI
             DressFighterHud(refs.playerHpFill, UIPalette.Cyan, out handles.playerHud);
             DressFighterHud(refs.enemyHpFill, UIPalette.Red, out handles.enemyHud);
 
-            var coinFill = refs.coinHudFill ?? root.Find("SafeArea/CoinHUD/Fill") as RectTransform;
+            var coinFill = refs.coinHudFill != null ? refs.coinHudFill : root.Find("SafeArea/CoinHUD/Fill") as RectTransform;
             if (coinFill != null)
             {
                 UIDecorator.DecoratePanel(coinFill, UIPalette.Gold, 0f, 0.14f, corners: false, shine: true);
@@ -64,7 +65,7 @@ namespace KnowledgeWarrior.UI
                 UIDecorator.DecoratePanel(stagePill, UIPalette.Gold, 0f, 0.10f, false);
 
             if (refs.questionPanel != null && refs.questionPanel.transform.Find("Fill") is RectTransform questionFill)
-                UIDecorator.DecoratePanel(questionFill, UIPalette.Cyan, 44f, 0.06f);
+                handles.questionPanel = UIDecorator.DecoratePanel(questionFill, UIPalette.Cyan, 44f, 0.06f);
 
             if (refs.turnBadge != null)
             {

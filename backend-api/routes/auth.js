@@ -6,6 +6,11 @@ const db = require('../db');
 const { authenticateToken, JWT_SECRET } = require('../middleware/auth');
 const { sendPasswordResetOtpEmail } = require('../services/emailService');
 const { DEFAULT_SUBJECTS, INACTIVITY_TIMEOUT_SECONDS } = require('../services/progressionService');
+const {
+  ensureSessionColumn,
+  issueUserSession,
+  revokeUserSession,
+} = require('../services/sessionService');
 
 const router = express.Router();
 
@@ -263,13 +268,9 @@ router.post('/register', async (req, res, next) => {
       );
     }
 
-    await client.query('COMMIT');
+    const { token } = await issueUserSession(client, user, JWT_SECRET);
 
-    const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '30d' }
-    );
+    await client.query('COMMIT');
 
     res.status(201).json({
       message: 'Registration successful! Please proceed to login with your username and password.',
@@ -339,13 +340,7 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({ error: hint });
     }
 
-    await db.query('UPDATE users SET last_synced_at = NOW(), last_active_at = NOW() WHERE id = $1', [user.id]);
-
-    const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '30d' }
-    );
+    const { token } = await issueUserSession(db, user, JWT_SECRET);
 
     res.json({
       message: `Authenticated as ${user.username}`,
@@ -626,6 +621,7 @@ router.post('/reset-password', async (req, res, next) => {
     }
 
     const newPasswordHash = await bcrypt.hash(newPassword, 10);
+    await ensureSessionColumn();
     await db.query(
       `UPDATE users
        SET password_hash = $1,
@@ -633,6 +629,7 @@ router.post('/reset-password', async (req, res, next) => {
            reset_otp_expires_at = NULL,
            reset_otp_attempts = 0,
            reset_otp_requested_at = NULL,
+           active_session_token = NULL,
            last_synced_at = NOW()
        WHERE id = $2`,
       [newPasswordHash, check.user.id]
@@ -694,6 +691,16 @@ router.get('/me', authenticateToken, async (req, res, next) => {
     await db.query('UPDATE users SET last_active_at = NOW() WHERE id = $1', [req.user.id]);
 
     res.json({ user: userRow });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/auth/logout - Revoke active session token for the signed-in account
+router.post('/logout', authenticateToken, async (req, res, next) => {
+  try {
+    await revokeUserSession(db, req.user.id);
+    res.json({ message: 'Signed out successfully.' });
   } catch (err) {
     next(err);
   }

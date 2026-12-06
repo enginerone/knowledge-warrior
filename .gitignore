@@ -55,7 +55,7 @@ GoogleService-Info.plist
 keystore.properties
 local.properties
 
-# Databases, Backups and User-Uploaded Curriculum Files
+# Databases, Backups and User-Uploaded Lesson Files
 *.sql
 *.sql.gz
 *.dump

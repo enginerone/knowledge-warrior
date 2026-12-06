@@ -33,9 +33,18 @@ namespace KnowledgeWarrior.UI
         private static readonly Color TextMuted = new(0.55f, 0.61f, 0.82f, 1f);
         private static readonly Color DarkText = new(0.05f, 0.07f, 0.19f, 1f);
 
+        public static LeaderboardModal Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            Instance = null;
+        }
+
         private CanvasGroup _modalGroup;
-        private TMP_Text _hudButtonLabel;
         private TMP_Text _statusText;
+        private TMP_Text _colHeaderMiddle;
+        private TMP_Text _colHeaderRight;
         private readonly Image[] _tabBackgrounds = new Image[3];
         private readonly TMP_Text[] _tabLabels = new TMP_Text[3];
         private readonly List<RowWidgets> _rows = new();
@@ -48,6 +57,8 @@ namespace KnowledgeWarrior.UI
 
         private TMP_Text _authStatusText;
         private TMP_Text _authFeedbackText;
+        private Button _refreshCloudButton;
+        private TMP_Text _refreshCloudButtonLabel;
 
         private LeaderboardTab _activeTab = LeaderboardTab.AllTime;
         private readonly List<LeaderboardEntryDto> _currentEntries = new();
@@ -71,6 +82,7 @@ namespace KnowledgeWarrior.UI
             var existing = canvas.GetComponentInChildren<LeaderboardModal>(true);
             if (existing != null)
             {
+                Instance = existing;
                 if (onProfileUpdated != null) existing.OnProfileUpdated += onProfileUpdated;
                 return existing;
             }
@@ -79,6 +91,7 @@ namespace KnowledgeWarrior.UI
             go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(canvas.transform, false);
             var modal = go.AddComponent<LeaderboardModal>();
+            Instance = modal;
             if (onProfileUpdated != null) modal.OnProfileUpdated += onProfileUpdated;
             modal.BuildRuntimeUI(canvas.transform);
             return modal;
@@ -86,10 +99,16 @@ namespace KnowledgeWarrior.UI
 
         private void Awake()
         {
+            Instance = this;
             if (AuthManager.Instance == null)
             {
                 new GameObject("AuthManager").AddComponent<AuthManager>();
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         private void OnEnable()
@@ -142,6 +161,25 @@ namespace KnowledgeWarrior.UI
                     _tabBackgrounds[i].color = active ? Cyan : CardColor;
                 if (_tabLabels[i] != null)
                     _tabLabels[i].color = active ? DarkText : TextSoft;
+            }
+
+            if (_colHeaderMiddle != null)
+            {
+                _colHeaderMiddle.text = tab switch
+                {
+                    LeaderboardTab.Weekly => "7-DAY ACC",
+                    LeaderboardTab.BiomeMasters => "PEAK BIOME",
+                    _ => "GLOBAL LV"
+                };
+            }
+            if (_colHeaderRight != null)
+            {
+                _colHeaderRight.text = tab switch
+                {
+                    LeaderboardTab.Weekly => "WEEKLY XP",
+                    LeaderboardTab.BiomeMasters => "BIOME LVS",
+                    _ => "TOTAL XP"
+                };
             }
 
             if (_fetchRoutine != null) StopCoroutine(_fetchRoutine);
@@ -201,7 +239,14 @@ namespace KnowledgeWarrior.UI
                         _currentEntries.AddRange(response.leaderboard);
                     }
                     RenderRows(_currentEntries);
-                    _statusText.text = "LIVE ONLINE LEADERBOARD";
+                    _statusText.text = tab switch
+                    {
+                        LeaderboardTab.Weekly => _currentEntries.Count > 0
+                            ? "WEEKLY STANDINGS  •  EARNED IN THE LAST 7 DAYS"
+                            : "NO BATTLES RECORDED IN THE LAST 7 DAYS",
+                        LeaderboardTab.BiomeMasters => "BIOME MASTERS  •  COMBINED LEVELS ACROSS 8 BIOMES",
+                        _ => "ALL-TIME GLOBAL RANKINGS  •  LIFETIME CLOUD XP"
+                    };
                     _statusText.color = Green;
                     yield break;
                 }
@@ -243,8 +288,34 @@ namespace KnowledgeWarrior.UI
                 bool isMe = string.Equals(e.username, localName, StringComparison.OrdinalIgnoreCase);
                 r.nameText.text = e.username;
                 r.nameText.color = isMe ? Cyan : TextMain;
-                r.levelText.text = $"LV {Mathf.Max(1, e.currentLevel)}";
-                r.xpText.text = $"{e.totalXp:N0} XP";
+
+                if (_activeTab == LeaderboardTab.Weekly)
+                {
+                    int wAcc = e.weeklyQuestions > 0
+                        ? Mathf.RoundToInt(100f * e.weeklyCorrect / e.weeklyQuestions)
+                        : 0;
+                    r.levelText.text = e.weeklyQuestions > 0 ? $"{wAcc}% ({e.weeklyCorrect}/{e.weeklyQuestions})" : "0% (0/0)";
+                    r.levelText.color = Green;
+                    r.xpText.text = $"+{e.weeklyXp:N0} XP";
+                    r.xpText.color = Gold;
+                }
+                else if (_activeTab == LeaderboardTab.BiomeMasters)
+                {
+                    int peakLv = Mathf.Max(1, e.maxSubjectLevel);
+                    int totalBiomeLvs = Mathf.Max(ProgressManager.DefaultSubjects.Count, e.totalSubjectLevels);
+                    r.levelText.text = $"MAX LV {peakLv}";
+                    r.levelText.color = Cyan;
+                    r.xpText.text = $"{totalBiomeLvs} / 800 LV";
+                    r.xpText.color = Gold;
+                }
+                else
+                {
+                    r.levelText.text = $"LV {Mathf.Max(1, e.currentLevel)}";
+                    r.levelText.color = Violet;
+                    r.xpText.text = $"{e.totalXp:N0} XP";
+                    r.xpText.color = TextSoft;
+                }
+
                 r.bg.color = isMe
                     ? new Color(0.14f, 0.28f, 0.48f, 0.95f)
                     : (i % 2 == 0 ? CardColor : RowAltColor);
@@ -262,12 +333,26 @@ namespace KnowledgeWarrior.UI
             int totalBattles = p.battlesWon + p.battlesLost;
             int winRate = totalBattles > 0 ? Mathf.RoundToInt(100f * p.battlesWon / totalBattles) : 0;
 
+            int combinedBiomeLevels = 0;
+            int topBiomeLevel = 1;
+            string topBiomeName = "Programming";
+            foreach (string subj in ProgressManager.DefaultSubjects)
+            {
+                var sp = ProgressManager.GetSubjectProgress(subj);
+                combinedBiomeLevels += sp.level;
+                if (sp.level > topBiomeLevel)
+                {
+                    topBiomeLevel = sp.level;
+                    topBiomeName = subj;
+                }
+            }
+
             _inspectNameText.text = p.playerName;
             _inspectSubtitleText.text = $"Online Cloud Warrior  •  Global Level {p.level}";
             _inspectStatsText.text =
                 $"Total XP: <color=#FFD24D>{p.totalXp:N0}</color>   |   Global Rank: <color=#4DE1FF>{(p.globalRank > 0 ? "#" + p.globalRank : "Unranked")}</color>\n" +
-                $"Accuracy: <color=#3EE6A0>{acc}%</color> ({p.correctAnswers}/{p.questionsAnswered} correct)\n" +
-                $"Battles Won: {p.battlesWon}W / {p.battlesLost}L ({winRate}% Win Rate)   |   Best Stage: {p.bestStage}";
+                $"Accuracy: <color=#3EE6A0>{acc}%</color> ({p.correctAnswers}/{p.questionsAnswered} correct)   |   Battles: {p.battlesWon}W / {p.battlesLost}L ({winRate}%)\n" +
+                $"Combined Biome Levels: <color=#FFD24D>{combinedBiomeLevels}/800</color>   |   Top Biome: {topBiomeName} (LV {topBiomeLevel})";
 
             _inspectBadgesText.text = FormatBadges(
                 firstWin: p.battlesWon >= 1,
@@ -291,12 +376,26 @@ namespace KnowledgeWarrior.UI
             int acc = entry.questionsAnswered > 0
                 ? Mathf.RoundToInt(100f * entry.correctAnswers / entry.questionsAnswered)
                 : 0;
+            int wAcc = entry.weeklyQuestions > 0
+                ? Mathf.RoundToInt(100f * entry.weeklyCorrect / entry.weeklyQuestions)
+                : 0;
+
+            string modeLine = _activeTab switch
+            {
+                LeaderboardTab.Weekly =>
+                    $"7-Day XP: <color=#FFD24D>+{entry.weeklyXp:N0}</color>   |   7-Day Accuracy: <color=#3EE6A0>{wAcc}%</color> ({entry.weeklyCorrect}/{entry.weeklyQuestions})",
+                LeaderboardTab.BiomeMasters =>
+                    $"Combined Biome Levels: <color=#FFD24D>{Mathf.Max(8, entry.totalSubjectLevels)}/800</color>   |   Top Subject: {entry.topSubject} (LV {Mathf.Max(1, entry.maxSubjectLevel)})",
+                _ =>
+                    $"Combined Biome Levels: <color=#FFD24D>{Mathf.Max(8, entry.totalSubjectLevels)}/800</color>   |   Active Biomes: {entry.activeBiomesCount}/8"
+            };
 
             _inspectNameText.text = entry.username;
             _inspectSubtitleText.text = $"Rank #{entry.rank} Online Warrior  •  Global Level {Mathf.Max(1, entry.currentLevel)}";
             _inspectStatsText.text =
-                $"Total XP: <color=#FFD24D>{entry.totalXp:N0}</color>   |   Global Rank: <color=#4DE1FF>#{entry.rank}</color>\n" +
-                $"Recorded Accuracy: <color=#3EE6A0>{acc}%</color> ({entry.correctAnswers}/{entry.questionsAnswered} live answers)";
+                $"Total XP: <color=#FFD24D>{entry.totalXp:N0}</color>   |   Tab Rank: <color=#4DE1FF>#{entry.rank}</color>\n" +
+                $"Recorded Accuracy: <color=#3EE6A0>{acc}%</color> ({entry.correctAnswers}/{entry.questionsAnswered} live answers)\n" +
+                modeLine;
 
             _inspectBadgesText.text = FormatBadges(
                 firstWin: entry.totalXp > 0,
@@ -321,11 +420,7 @@ namespace KnowledgeWarrior.UI
         private void RefreshAuthSection()
         {
             var p = ProgressManager.Current;
-
-            if (_hudButtonLabel != null)
-            {
-                _hudButtonLabel.text = p.globalRank > 0 ? $"RANK #{p.globalRank}" : "LEADERBOARD";
-            }
+            if (BottomNavBar.Instance != null) BottomNavBar.Instance.RefreshRank();
 
             string user = AuthManager.Instance != null && !string.IsNullOrWhiteSpace(AuthManager.Instance.AuthenticatedUsername)
                 ? AuthManager.Instance.AuthenticatedUsername
@@ -339,10 +434,12 @@ namespace KnowledgeWarrior.UI
         private void OnRefreshCloudDataClicked()
         {
             if (SyncManager.Instance == null) return;
+            UIButtonBusy.SetBusy(_refreshCloudButton, _refreshCloudButtonLabel, true, "SYNCING DATA...");
             _authFeedbackText.color = Cyan;
             _authFeedbackText.text = "Refreshing live questions, subject levels, and rankings from server...";
             SyncManager.Instance.ForceSyncAll((ok, err) =>
             {
+                UIButtonBusy.SetBusy(_refreshCloudButton, _refreshCloudButtonLabel, false, idleTextOverride: "REFRESH CLOUD DATA");
                 _authFeedbackText.color = ok ? Green : Red;
                 _authFeedbackText.text = ok
                     ? "Live cloud profile, subject levels, and question pool synchronized."
@@ -372,15 +469,12 @@ namespace KnowledgeWarrior.UI
 
         private void HandleSyncFinished(bool success)
         {
+            if (BottomNavBar.Instance != null) BottomNavBar.Instance.RefreshRank();
             if (_modalGroup != null && _modalGroup.interactable)
             {
                 RefreshAuthSection();
                 InspectAuthenticatedPlayer();
                 if (success) SelectTab(_activeTab);
-            }
-            else if (_hudButtonLabel != null && ProgressManager.Current.globalRank > 0)
-            {
-                _hudButtonLabel.text = $"RANK #{ProgressManager.Current.globalRank}";
             }
         }
 
@@ -388,11 +482,6 @@ namespace KnowledgeWarrior.UI
         {
             var rt = (RectTransform)transform;
             Stretch(rt);
-
-            Transform safeArea = canvasRoot.Find("SafeArea") ?? canvasRoot;
-            var hudBtn = CreateButton("LeaderboardHudButton", safeArea, CardColor, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(1f, 1f), new Vector2(-192f, -16f), new Vector2(214f, 54f), "LEADERBOARD", 18, Cyan, out _hudButtonLabel);
-            hudBtn.onClick.AddListener(Show);
 
             var backdrop = CreateImage("Backdrop", rt, new Color(0.01f, 0.02f, 0.07f, 0.96f));
             Stretch(backdrop.rectTransform);
@@ -406,56 +495,65 @@ namespace KnowledgeWarrior.UI
             var w = window.rectTransform;
 
             CreateText("HeaderTitle", w, "WARRIOR HALL OF FAME", 32, Gold, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -18), new Vector2(780, 44)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -18), new Vector2(720, 70)));
 
             var closeBtn = CreateButton("CloseButton", w, Red, new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(1, 1), new Vector2(-28, -18), new Vector2(148, 50), "CLOSE", 21, TextMain, out _);
+                new Vector2(1, 1), new Vector2(-28, -18), new Vector2(210, 72), "CLOSE", 21, TextMain, out _);
             closeBtn.onClick.AddListener(Hide);
 
             _statusText = CreateText("StatusText", w, "LIVE ONLINE LEADERBOARD", 19, Green, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -68), new Vector2(960, 32)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -94), new Vector2(960, 46)));
 
             var leftCol = CreateImage("LeaderboardColumn", w, new Color(0.02f, 0.04f, 0.11f, 0.75f)).rectTransform;
-            Place(leftCol, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -112), new Vector2(964, 836));
+            Place(leftCol, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(964, 836));
 
             string[] tabNames = { "ALL-TIME", "WEEKLY", "BIOME MASTERS" };
             for (int i = 0; i < 3; i++)
             {
                 int tabIdx = i;
                 var btn = CreateButton($"Tab_{tabNames[i]}", leftCol, CardColor, new Vector2(0, 1), new Vector2(0, 1),
-                    new Vector2(0, 1), new Vector2(20 + i * 314, -16), new Vector2(296, 50), tabNames[i], 20, TextSoft, out var lbl);
+                    new Vector2(0, 1), new Vector2(20 + i * 314, -12), new Vector2(296, 72), tabNames[i], 20, TextSoft, out var lbl);
                 _tabBackgrounds[i] = btn.GetComponent<Image>();
                 _tabLabels[i] = lbl;
                 btn.onClick.AddListener(() => SelectTab((LeaderboardTab)tabIdx));
             }
 
             CreateText("ColHeaderRank", leftCol, "RANK", 18, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(34, -78), new Vector2(90, 30)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(34, -92), new Vector2(120, 38)));
             CreateText("ColHeaderName", leftCol, "WARRIOR", 18, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(140, -78), new Vector2(440, 30)));
-            CreateText("ColHeaderLv", leftCol, "LEVEL", 18, TextMuted, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-210, -78), new Vector2(110, 30)));
-            CreateText("ColHeaderXp", leftCol, "TOTAL XP", 18, TextMuted, TextAlignmentOptions.MidlineRight, true,
-                r => Place(r, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-34, -78), new Vector2(160, 30)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -92), new Vector2(340, 38)));
+            _colHeaderMiddle = CreateText("ColHeaderLv", leftCol, "GLOBAL LV", 17, TextMuted, TextAlignmentOptions.Center, true,
+                r => Place(r, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -92), new Vector2(170, 38)));
+            _colHeaderMiddle.textWrappingMode = TextWrappingModes.NoWrap;
+            _colHeaderRight = CreateText("ColHeaderXp", leftCol, "TOTAL XP", 17, TextMuted, TextAlignmentOptions.MidlineRight, true,
+                r => Place(r, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -92), new Vector2(220, 38)));
+            _colHeaderRight.textWrappingMode = TextWrappingModes.NoWrap;
 
             _rows.Clear();
             for (int i = 0; i < MaxDisplayedRows; i++)
             {
                 var rowBg = CreateImage($"Row_{i}", leftCol, i % 2 == 0 ? CardColor : RowAltColor);
                 Place(rowBg.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-                    new Vector2(0, -116 - i * 86), new Vector2(-40, 76));
+                    new Vector2(0, -134 - i * 86), new Vector2(-40, 80));
+                UITapPadding.Expand(rowBg, 4f, 2f);
 
                 var rowBtn = rowBg.gameObject.AddComponent<Button>();
                 rowBtn.targetGraphic = rowBg;
 
                 var rankTxt = CreateText("Rank", rowBg.rectTransform, $"#{i + 1}", 25, Gold, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(90, 50)));
+                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(120, 64)));
+                rankTxt.textWrappingMode = TextWrappingModes.NoWrap;
                 var nameTxt = CreateText("Name", rowBg.rectTransform, "Warrior", 25, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(120, 0), new Vector2(460, 50)));
-                var lvTxt = CreateText("Level", rowBg.rectTransform, "LV 1", 23, Violet, TextAlignmentOptions.Center, true,
-                    r => Place(r, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-190, 0), new Vector2(110, 50)));
-                var xpTxt = CreateText("XP", rowBg.rectTransform, "0 XP", 24, TextSoft, TextAlignmentOptions.MidlineRight, true,
-                    r => Place(r, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(160, 50)));
+                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(140, 0), new Vector2(350, 64)));
+                nameTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                var lvTxt = CreateText("Level", rowBg.rectTransform, "LV 1", 21, Violet, TextAlignmentOptions.Center, true,
+                    r => Place(r, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-250, 0), new Vector2(170, 64)));
+                lvTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                UITypography.Bind(lvTxt, 21f, autoSize: true, customDesignMin: 14f);
+                var xpTxt = CreateText("XP", rowBg.rectTransform, "0 XP", 22, TextSoft, TextAlignmentOptions.MidlineRight, true,
+                    r => Place(r, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(220, 64)));
+                xpTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                UITypography.Bind(xpTxt, 22f, autoSize: true, customDesignMin: 14f);
 
                 _rows.Add(new RowWidgets
                 {
@@ -470,53 +568,79 @@ namespace KnowledgeWarrior.UI
             }
 
             var rightTop = CreateImage("ProfileInspectCard", w, CardColor).rectTransform;
-            Place(rightTop, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -966), new Vector2(964, 464));
+            Place(rightTop, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -1000), new Vector2(964, 440));
 
             CreateText("InspectHeader", rightTop, "WARRIOR PROFILE AND BADGES", 21, Cyan, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -18), new Vector2(560, 32)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -16), new Vector2(560, 56)));
 
             _resetInspectButton = CreateButton("MyProfileBtn", rightTop, Violet, new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(1, 1), new Vector2(-22, -14), new Vector2(180, 40), "MY PROFILE", 19, DarkText, out _);
+                new Vector2(1, 1), new Vector2(-22, -10), new Vector2(240, 68), "MY PROFILE", 19, DarkText, out _);
             _resetInspectButton.onClick.AddListener(InspectAuthenticatedPlayer);
             _resetInspectButton.gameObject.SetActive(false);
 
-            _inspectNameText = CreateText("InspectName", rightTop, "Knowledge Warrior", 34, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(-52, 46)));
+            var profileContent = BuildProfileScroll(rightTop, 620f);
 
-            _inspectSubtitleText = CreateText("InspectSubtitle", rightTop, "Level 1", 22, Gold, TextAlignmentOptions.MidlineLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -106), new Vector2(-52, 34)));
+            _inspectNameText = CreateText("InspectName", profileContent, "Knowledge Warrior", 34, TextMain, TextAlignmentOptions.MidlineLeft, true,
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 0), new Vector2(0, 66)));
 
-            _inspectStatsText = CreateText("InspectStats", rightTop, "", 22, TextSoft, TextAlignmentOptions.TopLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -154), new Vector2(-52, 148)));
+            _inspectSubtitleText = CreateText("InspectSubtitle", profileContent, "Level 1", 22, Gold, TextAlignmentOptions.MidlineLeft, false,
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(0, 48)));
+
+            _inspectStatsText = CreateText("InspectStats", profileContent, "", 22, TextSoft, TextAlignmentOptions.TopLeft, false,
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -124), new Vector2(0, 250)));
             _inspectStatsText.lineSpacing = 8f;
 
-            _inspectBadgesText = CreateText("InspectBadges", rightTop, "", 20, TextMain, TextAlignmentOptions.TopLeft, true,
-                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(-52, 118)));
+            _inspectBadgesText = CreateText("InspectBadges", profileContent, "", 20, TextMain, TextAlignmentOptions.TopLeft, true,
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -382), new Vector2(0, 230)));
             _inspectBadgesText.lineSpacing = 10f;
 
             var rightBottom = CreateImage("CloudAccountCard", w, CardColor).rectTransform;
-            Place(rightBottom, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(964, 346));
+            Place(rightBottom, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(964, 340));
 
             CreateText("AuthHeader", rightBottom, "ONLINE CLOUD SESSION", 21, Cyan, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(-52, 32)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(-52, 46)));
 
             _authStatusText = CreateText("AuthStatus", rightBottom, "", 21, TextSoft, TextAlignmentOptions.TopLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(-52, 86)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -64), new Vector2(-52, 118)));
 
-            var refreshBtn = CreateButton("RefreshCloudButton", rightBottom, Cyan, new Vector2(0, 1), new Vector2(0, 1),
-                new Vector2(0, 1), new Vector2(26, -158), new Vector2(444, 68), "REFRESH CLOUD DATA", 22, DarkText, out _);
-            refreshBtn.onClick.AddListener(OnRefreshCloudDataClicked);
+            _refreshCloudButton = CreateButton("RefreshCloudButton", rightBottom, Cyan, new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(0, 1), new Vector2(26, -190), new Vector2(446, 80), "REFRESH CLOUD DATA", 22, DarkText, out _refreshCloudButtonLabel);
+            _refreshCloudButton.onClick.AddListener(OnRefreshCloudDataClicked);
 
             var logoutBtn = CreateButton("LogoutButton", rightBottom, RowAltColor, new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(1, 1), new Vector2(-26, -158), new Vector2(444, 68), "SIGN OUT", 22, TextMain, out _);
+                new Vector2(1, 1), new Vector2(-26, -190), new Vector2(446, 80), "SIGN OUT", 22, TextMain, out _);
             logoutBtn.onClick.AddListener(OnLogoutClicked);
 
             _authFeedbackText = CreateText("AuthFeedback", rightBottom, "", 20, Green, TextAlignmentOptions.BottomLeft, false,
-                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(-52, 74)));
+                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-52, 62)));
 
             ModalFx.Dress(_modalGroup, UIPalette.Cyan);
             ModalFx.DecorateByName((RectTransform)_modalGroup.transform, UIPalette.Cyan, false, "ProfileInspectCard", "CloudAccountCard", "LeaderboardColumn");
             Hide();
+        }
+
+        private static RectTransform BuildProfileScroll(RectTransform card, float contentHeight)
+        {
+            var viewportGo = new GameObject("ProfileScroll", typeof(RectTransform), typeof(RectMask2D));
+            viewportGo.layer = LayerMask.NameToLayer("UI");
+            var viewport = (RectTransform)viewportGo.transform;
+            viewport.SetParent(card, false);
+            Stretch(viewport, 20, 20, 84, 12);
+
+            var contentGo = new GameObject("ProfileContent", typeof(RectTransform));
+            contentGo.layer = LayerMask.NameToLayer("UI");
+            var content = (RectTransform)contentGo.transform;
+            content.SetParent(viewport, false);
+            Place(content, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, contentHeight));
+
+            var scroll = viewportGo.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+            return content;
         }
 
         private static Image CreateImage(string name, Transform parent, Color color)
@@ -537,11 +661,12 @@ namespace KnowledgeWarrior.UI
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
+            t.overflowMode = TextOverflowModes.Truncate;
             t.color = color;
             t.alignment = align;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
+            UITypography.Bind(t, size, autoSize: true);
             layout?.Invoke((RectTransform)go.transform);
             return t;
         }
@@ -555,7 +680,9 @@ namespace KnowledgeWarrior.UI
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             img.gameObject.AddComponent<ButtonFX>();
-            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true, Stretch);
+            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true,
+                r => Stretch(r, 16, 16, 6, 6));
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
             return btn;
         }
 
@@ -597,6 +724,14 @@ namespace KnowledgeWarrior.UI
             public int currentLevel;
             public int questionsAnswered;
             public int correctAnswers;
+            public int weeklyXp;
+            public int weeklyQuestions;
+            public int weeklyCorrect;
+            public int totalSubjectLevels;
+            public int maxSubjectLevel;
+            public int activeBiomesCount;
+            public int totalSubjectPoints;
+            public string topSubject;
         }
     }
 }

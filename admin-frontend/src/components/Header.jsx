@@ -1,5 +1,6 @@
 import React from 'react';
 import brandLogo from '../assets/brand-logo.png';
+import ThemeSwitch from './ThemeSwitch';
 
 export default function Header({ user, onLogout }) {
   return (
@@ -13,6 +14,7 @@ export default function Header({ user, onLogout }) {
       position: 'sticky',
       top: 0,
       zIndex: 40,
+      flexShrink: 0,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
         <img
@@ -32,12 +34,13 @@ export default function Header({ user, onLogout }) {
             KNOWLEDGE WARRIOR
           </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-            <span>Curriculum Admin Portal</span>
+            <span>Admin Portal</span>
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <ThemeSwitch />
         {user && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
@@ -59,7 +62,7 @@ export default function Header({ user, onLogout }) {
               <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{user.username}</span>
               <span style={{
                 fontSize: '11px',
-                backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                backgroundColor: 'var(--accent-primary-soft)',
                 color: 'var(--accent-primary)',
                 padding: '1px 7px',
                 borderRadius: '4px',

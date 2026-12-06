@@ -30,6 +30,9 @@ namespace KnowledgeWarrior.UI
         private Coroutine _popRoutine;
         private Image _ring;
         private ShineSweep _shine;
+        private Image _statusBadge;
+        private TMP_Text _statusLabel;
+        private VisualState _currentState = VisualState.Normal;
 
         public Button Button => button;
 
@@ -43,6 +46,25 @@ namespace KnowledgeWarrior.UI
             _ring = UIDecorator.AddRing(rect, RingColor(VisualState.Normal));
             _shine = UIDecorator.AddShine(rect, 0.30f, false, 4f, 8f);
             if (letterBadge != null) UIDecorator.AddGloss((RectTransform)letterBadge.transform, 0.35f, 0.18f, 0.55f);
+            EnsureStatusBadge();
+        }
+
+        private void OnEnable()
+        {
+            UIAccessibility.OnAccessibilityChanged += RefreshStateColors;
+        }
+
+        private void OnDisable()
+        {
+            UIAccessibility.OnAccessibilityChanged -= RefreshStateColors;
+        }
+
+        private void RefreshStateColors()
+        {
+            if (_currentState is VisualState.Correct or VisualState.Wrong)
+            {
+                ApplyStateVisuals(_currentState, animate: false);
+            }
         }
 
         private static Color RingColor(VisualState state) => state switch
@@ -52,6 +74,81 @@ namespace KnowledgeWarrior.UI
             VisualState.Dimmed => UIPalette.WithAlpha(UIPalette.Cyan, 0.12f),
             _ => UIPalette.WithAlpha(UIPalette.Cyan, 0.45f),
         };
+
+        /// <summary>Applies phone-readable sizing to the letter badge, status badge, and answer label.</summary>
+        public void ApplyTypography()
+        {
+            EnsureStatusBadge();
+            if (letterBadge != null)
+            {
+                var badgeRt = (RectTransform)letterBadge.transform;
+                badgeRt.sizeDelta = new Vector2(76f, 76f);
+                badgeRt.anchoredPosition = new Vector2(18f, 0f);
+            }
+            if (letterText != null)
+            {
+                UITypography.Bind(letterText, 30f, autoSize: false);
+            }
+            if (label != null)
+            {
+                var labelRt = (RectTransform)label.transform;
+                float rightPad = _statusBadge != null && _statusBadge.gameObject.activeSelf ? -172f : -20f;
+                labelRt.offsetMin = new Vector2(112f, 8f);
+                labelRt.offsetMax = new Vector2(rightPad, -8f);
+                UITypography.Bind(label, 27f, autoSize: true, customDesignMin: 18f);
+            }
+            if (_statusLabel != null)
+            {
+                UITypography.Bind(_statusLabel, 18f, autoSize: true);
+            }
+        }
+
+        private void EnsureStatusBadge()
+        {
+            if (_statusBadge != null) return;
+            var existing = transform.Find("StatusBadge");
+            if (existing != null)
+            {
+                _statusBadge = existing.GetComponent<Image>();
+                _statusLabel = existing.GetComponentInChildren<TMP_Text>(true);
+                return;
+            }
+
+            var go = new GameObject("StatusBadge", typeof(RectTransform));
+            go.layer = gameObject.layer;
+            go.transform.SetParent(transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(1f, 0.5f);
+            rt.anchorMax = new Vector2(1f, 0.5f);
+            rt.pivot = new Vector2(1f, 0.5f);
+            rt.anchoredPosition = new Vector2(-16f, 0f);
+            rt.sizeDelta = new Vector2(144f, 52f);
+
+            _statusBadge = go.AddComponent<Image>();
+            _statusBadge.color = Color.white;
+            _statusBadge.raycastTarget = false;
+
+            var lblGo = new GameObject("StatusLabel", typeof(RectTransform));
+            lblGo.layer = gameObject.layer;
+            lblGo.transform.SetParent(rt, false);
+            var lblRt = (RectTransform)lblGo.transform;
+            lblRt.anchorMin = Vector2.zero;
+            lblRt.anchorMax = Vector2.one;
+            lblRt.pivot = new Vector2(0.5f, 0.5f);
+            lblRt.offsetMin = new Vector2(8f, 4f);
+            lblRt.offsetMax = new Vector2(-8f, -4f);
+
+            _statusLabel = lblGo.AddComponent<TextMeshProUGUI>();
+            _statusLabel.text = string.Empty;
+            _statusLabel.alignment = TextAlignmentOptions.Center;
+            _statusLabel.fontStyle = FontStyles.Bold;
+            _statusLabel.overflowMode = TextOverflowModes.Truncate;
+            _statusLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            _statusLabel.raycastTarget = false;
+            UITypography.Bind(_statusLabel, 18f, autoSize: true);
+
+            go.SetActive(false);
+        }
 
         public void Bind(int index, Action<int> onClick)
         {
@@ -70,13 +167,28 @@ namespace KnowledgeWarrior.UI
 
         public void SetState(VisualState state)
         {
+            _currentState = state;
+            ApplyStateVisuals(state, animate: true);
+        }
+
+        private void ApplyStateVisuals(VisualState state, bool animate)
+        {
+            EnsureStatusBadge();
             Color bg = normalColor, badge = badgeColor;
             float alpha = 1f;
             switch (state)
             {
-                case VisualState.Correct: bg = correctColor; badge = Color.white; break;
-                case VisualState.Wrong: bg = wrongColor; badge = Color.white; break;
-                case VisualState.Dimmed: alpha = 0.45f; break;
+                case VisualState.Correct:
+                    bg = UIAccessibility.CorrectColor;
+                    badge = Color.white;
+                    break;
+                case VisualState.Wrong:
+                    bg = UIAccessibility.WrongColor;
+                    badge = Color.white;
+                    break;
+                case VisualState.Dimmed:
+                    alpha = 0.45f;
+                    break;
             }
             if (background != null) background.color = bg;
             if (letterBadge != null) letterBadge.color = badge;
@@ -84,11 +196,33 @@ namespace KnowledgeWarrior.UI
             if (canvasGroup != null) canvasGroup.alpha = alpha;
             if (_ring != null) _ring.color = RingColor(state);
 
+            bool showStatus = state is VisualState.Correct or VisualState.Wrong;
+            if (_statusBadge != null)
+            {
+                _statusBadge.gameObject.SetActive(showStatus);
+                if (showStatus)
+                {
+                    _statusBadge.color = new Color(0.04f, 0.06f, 0.16f, 0.94f);
+                    if (_statusLabel != null)
+                    {
+                        _statusLabel.text = state == VisualState.Correct ? "CORRECT" : "WRONG";
+                        _statusLabel.color = state == VisualState.Correct ? Color.white : bg;
+                    }
+                }
+            }
+            if (label != null)
+            {
+                var labelRt = (RectTransform)label.transform;
+                labelRt.offsetMin = new Vector2(112f, 8f);
+                labelRt.offsetMax = new Vector2(showStatus ? -172f : -20f, -8f);
+            }
+
+            if (!animate) return;
             if (state is VisualState.Correct or VisualState.Wrong) Punch();
             if (state == VisualState.Correct)
             {
                 _shine?.Trigger();
-                UIBurst.Sparks((RectTransform)transform, UIPalette.Green, 16, 560f);
+                UIBurst.Sparks((RectTransform)transform, bg, 16, 560f);
             }
             else if (state == VisualState.Wrong)
             {

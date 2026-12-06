@@ -25,7 +25,7 @@ namespace KnowledgeWarrior.UI
             var text = go.GetComponent<TextMeshProUGUI>();
             text.text = message;
             text.color = color;
-            text.fontSize = 64f;
+            text.fontSize = UITypography.Size(48f);
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;

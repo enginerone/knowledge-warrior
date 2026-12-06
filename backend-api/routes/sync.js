@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { authenticateToken } = require('../middleware/auth');
 const { triggerBackgroundReplenishIfLow } = require('../services/questionReplenisher');
+const { recordBattleLog } = require('../services/battleLogService');
 const {
   DEFAULT_SUBJECTS,
   MAX_BATTLE_XP_AWARD,
@@ -286,6 +287,18 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
 
     const updatedTotalXp = userRes.rows[0].total_xp + xpGained;
     const updatedGlobalLevel = calculateGlobalLevel(updatedTotalXp);
+
+    await recordBattleLog(client, {
+      userId: req.user.id,
+      subject,
+      stageIndex,
+      isBoss,
+      victory,
+      xpGained,
+      coinsEarned,
+      correctAnswers,
+      totalAnswers,
+    });
 
     await client.query(
       `UPDATE users

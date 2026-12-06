@@ -60,7 +60,8 @@ namespace KnowledgeWarrior.UI
             foreach (var rect in root.GetComponentsInChildren<RectTransform>(true))
             {
                 if (rect.name.StartsWith("FX_") || !Matches(rect.name, names)) continue;
-                var target = FillOf(rect) ?? rect;
+                var target = FillOf(rect);
+                if (target == null) target = rect;
                 UIDecorator.DecoratePanel(target, accent, 26f, 0.10f, corners);
             }
         }

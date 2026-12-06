@@ -78,7 +78,7 @@ export default function FileDropzone({
       formData.append('difficulty', difficulty);
       if (topicId) formData.append('topicId', topicId);
 
-      setStepMessage('Synthesizing unique curriculum questions via Gemini multi-model pipeline...');
+      setStepMessage('Generating unique lesson questions with Gemini AI...');
 
       const result = await api.uploadPdf(formData);
 
@@ -113,7 +113,7 @@ export default function FileDropzone({
           alignItems: 'start',
         }}
       >
-        {/* Left Column: Primary PDF Upload & Synthesis Controls */}
+        {/* Left Column: Lesson PDF Upload Controls */}
         <div
           style={{
             backgroundColor: 'var(--bg-surface)',
@@ -134,10 +134,10 @@ export default function FileDropzone({
                 gap: '10px',
               }}
             >
-              <span>📄</span> PDF AI Question Ingestion Pipeline
+              <span>📄</span> Lesson PDF Question Generator
             </h2>
             <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-              Upload textbook chapters, syllabi, or lecture slides. Gemini extracts key concepts and synthesizes non-repeating RPG multiple-choice questions with educational distractors.
+              Upload lesson notes, chapters, or lecture slides in PDF format. Gemini AI reads the file and creates unique multiple-choice questions for the game.
             </p>
           </div>
 
@@ -148,7 +148,7 @@ export default function FileDropzone({
                 backgroundColor: 'var(--accent-danger-glow)',
                 border: '1px solid var(--accent-danger)',
                 borderRadius: 'var(--radius-md)',
-                color: '#fca5a5',
+                color: 'var(--accent-danger-text)',
                 fontSize: '14px',
                 marginBottom: '20px',
               }}
@@ -164,7 +164,7 @@ export default function FileDropzone({
                 backgroundColor: 'var(--accent-success-glow)',
                 border: '1px solid var(--accent-success)',
                 borderRadius: 'var(--radius-md)',
-                color: '#6ee7b7',
+                color: 'var(--accent-success-text)',
                 fontSize: '14px',
                 marginBottom: '20px',
               }}
@@ -207,7 +207,7 @@ export default function FileDropzone({
                     {file.name}
                   </p>
                   <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    {(file.size / 1024 / 1024).toFixed(2)} MB • Ready for ingestion
+                    {(file.size / 1024 / 1024).toFixed(2)} MB • Ready to upload
                   </p>
                   <span
                     style={{
@@ -252,7 +252,7 @@ export default function FileDropzone({
                     marginBottom: '6px',
                   }}
                 >
-                  Target Curriculum Topic
+                  Target Subject Topic
                 </label>
                 <select
                   value={topicId}
@@ -370,7 +370,7 @@ export default function FileDropzone({
                   }}
                 ></div>
                 <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  AI Curriculum Pipeline in Progress
+                  Generating Questions from PDF
                 </p>
                 <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                   {stepMessage}
@@ -397,7 +397,7 @@ export default function FileDropzone({
                   transition: 'all var(--transition-fast)',
                 }}
               >
-                Upload & Extract Unique Questions via Gemini AI
+                Upload PDF & Generate Questions
               </button>
             )}
           </form>
@@ -425,7 +425,7 @@ export default function FileDropzone({
                 gap: '8px',
               }}
             >
-              <span>🛡️</span> Anti-Repetition & Quality Gates
+              <span>🛡️</span> Duplicate & Quality Checks
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
               <div
@@ -433,14 +433,13 @@ export default function FileDropzone({
                   padding: '12px 14px',
                   backgroundColor: 'var(--bg-card)',
                   borderRadius: 'var(--radius-md)',
-                  borderLeft: '3px solid var(--accent-success)',
                 }}
               >
                 <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                  1. Prompt-Level Exclusion Injection
+                  1. Checks Existing Questions First
                 </div>
                 <div style={{ color: 'var(--text-secondary)', marginTop: '3px' }}>
-                  Existing pending and approved questions for the selected topic are injected into the Gemini prompt so the model avoids repeating previously covered questions.
+                  Existing questions for the selected topic are shared with Gemini AI so it avoids creating duplicates.
                 </div>
               </div>
 
@@ -449,14 +448,13 @@ export default function FileDropzone({
                   padding: '12px 14px',
                   backgroundColor: 'var(--bg-card)',
                   borderRadius: 'var(--radius-md)',
-                  borderLeft: '3px solid var(--accent-primary)',
                 }}
               >
                 <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                  2. Trigram Similarity Deduplication
+                  2. Automatic Duplicate Filter
                 </div>
                 <div style={{ color: 'var(--text-secondary)', marginTop: '3px' }}>
-                  Every synthesized candidate is compared against both the current batch and PostgreSQL records using Sørensen-Dice character trigram similarity.
+                  Every new question is checked against the current batch and saved database questions to filter out repeated or overly similar wording.
                 </div>
               </div>
 
@@ -465,14 +463,13 @@ export default function FileDropzone({
                   padding: '12px 14px',
                   backgroundColor: 'var(--bg-card)',
                   borderRadius: 'var(--radius-md)',
-                  borderLeft: '3px solid var(--accent-warning)',
                 }}
               >
                 <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                  3. Positional Answer Randomization
+                  3. Shuffled Answer Choices
                 </div>
                 <div style={{ color: 'var(--text-secondary)', marginTop: '3px' }}>
-                  Option choices (A, B, C, D) are automatically shuffled prior to database persistence so the correct answer index is evenly distributed.
+                  Answer choices (A, B, C, D) are automatically shuffled before saving so the correct answer is not always in the same spot.
                 </div>
               </div>
             </div>
@@ -500,7 +497,7 @@ export default function FileDropzone({
                 {pendingCount} Question{pendingCount === 1 ? '' : 's'} Awaiting Review
               </div>
               <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                Use Select All in the Review Queue to batch-approve and publish.
+                Use Select All in the Review Queue to approve and publish multiple questions at once.
               </div>
             </div>
 

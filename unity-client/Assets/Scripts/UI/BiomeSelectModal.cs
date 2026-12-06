@@ -292,16 +292,6 @@ namespace KnowledgeWarrior.UI
             var rt = (RectTransform)transform;
             Stretch(rt);
 
-            Transform safeArea = canvasRoot.Find("SafeArea") ?? canvasRoot;
-            var hudBtn = CreateButton("BiomeSelectHudButton", safeArea, CardColor,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -16f), new Vector2(228f, 54f), "SUBJECT LOBBIES", 18, Gold);
-            hudBtn.onClick.AddListener(() =>
-            {
-                if (_onHudLobbyButtonClicked != null) _onHudLobbyButtonClicked.Invoke();
-                else Show(allowClose: true);
-            });
-
             var backdrop = CreateImage("Backdrop", rt, new Color(0.01f, 0.02f, 0.07f, 0.96f));
             Stretch(backdrop.rectTransform);
             _modalGroup = backdrop.gameObject.AddComponent<CanvasGroup>();
@@ -314,19 +304,25 @@ namespace KnowledgeWarrior.UI
             var w = window.rectTransform;
 
             CreateText("HeaderTitle", w, "SELECT A SUBJECT BIOME", 34, Gold, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(32, -20), new Vector2(590, 48)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(32, -20), new Vector2(956, 70)));
 
             _subtitleText = CreateText("HeaderSubtitle", w, "", 19, TextSoft, TextAlignmentOptions.TopLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(32, -72), new Vector2(956, 56)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(32, -96), new Vector2(956, 80)));
+
+            var closeButtonColor = new Color(1f, 0.36f, 0.48f, 1f);
+            _closeButton = CreateButton("CloseButton", w, closeButtonColor,
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(32, -188), new Vector2(280, 76), "RESUME", 22, TextMain);
+            _closeButton.onClick.AddListener(Hide);
 
             var settingsBtn = CreateButton("SettingsButton", w, CardColor,
-                new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(-200, -18), new Vector2(160, 52), "SETTINGS", 20, Violet);
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(330, -188), new Vector2(280, 76), "SETTINGS", 20, Violet);
             settingsBtn.onClick.AddListener(() => SettingsModal.Instance?.Show());
 
             _goOnlineButton = CreateButton("ConnectOnlineButton", w, Green,
-                new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(-372, -18), new Vector2(200, 52), "CONNECT ONLINE", 18, DarkText);
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(628, -188), new Vector2(360, 76), "CONNECT ONLINE", 18, DarkText);
             _goOnlineButton.onClick.AddListener(() =>
             {
                 BattleAudioManager.Instance?.PlayButtonClick();
@@ -335,27 +331,41 @@ namespace KnowledgeWarrior.UI
             });
             _goOnlineButton.gameObject.SetActive(false);
 
-            _closeButton = CreateButton("CloseButton", w, new Color(1f, 0.36f, 0.48f, 1f),
-                new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(-28, -18), new Vector2(160, 52), "RESUME", 22, TextMain);
-            _closeButton.onClick.AddListener(Hide);
-
-            _cards.Clear();
-            const float startX = 32f;
-            const float startY = -148f;
             const float cardW = 468f;
-            const float cardH = 380f;
+            const float cardH = 500f;
             const float gapX = 20f;
             const float gapY = 20f;
+            int rowCount = (MaxBiomeCards + 1) / 2;
+
+            var viewportGo = new GameObject("CardViewport", typeof(RectTransform), typeof(RectMask2D));
+            viewportGo.layer = LayerMask.NameToLayer("UI");
+            viewportGo.transform.SetParent(w, false);
+            var viewport = (RectTransform)viewportGo.transform;
+            Stretch(viewport, 32, 32, 284, 16);
+
+            var contentImg = CreateImage("CardContent", viewport, new Color(0f, 0f, 0f, 0f));
+            var content = contentImg.rectTransform;
+            Place(content, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero,
+                new Vector2(0, rowCount * cardH + (rowCount - 1) * gapY));
+
+            var scroll = viewportGo.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+
+            _cards.Clear();
 
             for (int i = 0; i < MaxBiomeCards; i++)
             {
                 int col = i % 2;
                 int row = i / 2;
-                float x = startX + col * (cardW + gapX);
-                float y = startY - row * (cardH + gapY);
+                float x = col * (cardW + gapX);
+                float y = -row * (cardH + gapY);
 
-                var border = CreateImage($"BiomeCard_{i}", w, BorderColor);
+                var border = CreateImage($"BiomeCard_{i}", content, BorderColor);
                 Place(border.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, y), new Vector2(cardW, cardH));
 
                 var cardFill = CreateImage("Fill", border.rectTransform, CardColor);
@@ -371,23 +381,25 @@ namespace KnowledgeWarrior.UI
                 Place(accentBar.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 8));
 
                 var subjectBadge = CreateText("SubjectBadge", c, "SUBJECT", 18, Cyan, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(-40, 26)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(-40, 38)));
 
                 var biomeTitle = CreateText("BiomeTitle", c, "Biome Name", 28, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-40, 38)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -58), new Vector2(-40, 56)));
 
                 var levelBadge = CreateText("LevelBadge", c, "LV 1 • BEGINNER BADGE", 18, Green, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -92), new Vector2(-40, 28)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -118), new Vector2(-40, 40)));
 
                 var topics = CreateText("Topics", c, "Topics...", 19, TextSoft, TextAlignmentOptions.TopLeft, false,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -132), new Vector2(-40, 110)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -164), new Vector2(-40, 170)));
 
                 var count = CreateText("Count", c, "Questions", 18, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 84), new Vector2(-40, 26)));
+                    r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 108), new Vector2(-40, 40)));
 
                 var launchBg = CreateImage("LaunchBar", c, Cyan);
-                Place(launchBg.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(cardW - 44f, 54f));
-                var launchTxt = CreateText("LaunchLabel", launchBg.rectTransform, "OPEN SUBJECT LOBBY", 20, DarkText, TextAlignmentOptions.Center, true, Stretch);
+                Place(launchBg.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(cardW - 44f, 78f));
+                var launchTxt = CreateText("LaunchLabel", launchBg.rectTransform, "OPEN SUBJECT LOBBY", 20, DarkText, TextAlignmentOptions.Center, true,
+                    r => Stretch(r, 16, 16, 6, 6));
+                launchTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
                 _cards.Add(new CardWidgets
                 {
@@ -429,11 +441,13 @@ namespace KnowledgeWarrior.UI
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
+            t.overflowMode = TextOverflowModes.Truncate;
+            t.textWrappingMode = bold ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
             t.color = color;
             t.alignment = align;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
+            UITypography.Bind(t, size, autoSize: true);
             layout?.Invoke((RectTransform)go.transform);
             return t;
         }
@@ -447,7 +461,9 @@ namespace KnowledgeWarrior.UI
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             img.gameObject.AddComponent<ButtonFX>();
-            CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true, Stretch);
+            var lbl = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true,
+                r => Stretch(r, 16, 16, 6, 6));
+            lbl.textWrappingMode = TextWrappingModes.NoWrap;
             return btn;
         }
 

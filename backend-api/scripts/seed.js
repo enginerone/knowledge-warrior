@@ -45,7 +45,7 @@ async function seed() {
       const data = JSON.parse(fs.readFileSync(resolvedQuestionsPath, 'utf8'));
       baseQuestions = data.questions || [];
     } else {
-      console.warn('  ⚠️ Base questions.json not found, seeding expanded curriculum questions only.');
+      console.warn('  ⚠️ Base questions.json not found, seeding expanded subject questions only.');
     }
 
     const rawQuestions = [...baseQuestions, ...expandedQuestions];
@@ -63,7 +63,7 @@ async function seed() {
           biomeRes = await client.query(
             `INSERT INTO biomes (name, slug, description, display_order)
              VALUES ($1, $2, $3, $4) RETURNING id`,
-            [subjectName, biomeSlug, `Curriculum realm for ${subjectName}`, biomeMap.size + 1]
+            [subjectName, biomeSlug, `Subject realm for ${subjectName}`, biomeMap.size + 1]
           );
         }
         biomeMap.set(biomeSlug, biomeRes.rows[0].id);

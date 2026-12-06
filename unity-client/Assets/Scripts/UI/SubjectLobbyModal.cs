@@ -186,15 +186,15 @@ namespace KnowledgeWarrior.UI
                 if (hasCheckpoint)
                 {
                     _fightMonstersBtnLabel.text = $"RESUME STAGE {cp.stageIndex + 1} OF 4";
-                    btnRt.anchoredPosition = new Vector2(-185f, 22f);
-                    btnRt.sizeDelta = new Vector2(490f, 80f);
+                    btnRt.anchoredPosition = new Vector2(-180f, 22f);
+                    btnRt.sizeDelta = new Vector2(560f, 84f);
                     if (_restartStage1Btn != null) _restartStage1Btn.gameObject.SetActive(true);
                 }
                 else
                 {
                     _fightMonstersBtnLabel.text = isOffline ? "START OFFLINE PRACTICE" : "BATTLE MONSTERS AND BOSS";
                     btnRt.anchoredPosition = new Vector2(0f, 22f);
-                    btnRt.sizeDelta = new Vector2(860f, 80f);
+                    btnRt.sizeDelta = new Vector2(920f, 84f);
                     if (_restartStage1Btn != null) _restartStage1Btn.gameObject.SetActive(false);
                 }
             }
@@ -255,19 +255,19 @@ namespace KnowledgeWarrior.UI
             Place(_topBannerBar.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 8));
 
             _lobbyTitleText = CreateText("LobbyTitle", window, "SUBJECT LOBBY", 29, Gold, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -20), new Vector2(610, 44)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -20), new Vector2(520, 72)));
             _lobbyTitleText.enableAutoSizing = true;
-            _lobbyTitleText.fontSizeMin = 20;
-            _lobbyTitleText.fontSizeMax = 29;
+            _lobbyTitleText.fontSizeMax = UITypography.Size(29);
+            _lobbyTitleText.fontSizeMin = UITypography.AutoMin(UITypography.Size(29));
 
             var settingsBtn = CreateButton("SettingsLobbyBtn", window, CardColor,
                 new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(-190, -18), new Vector2(150, 50), "SETTINGS", 20, Cyan, out _);
+                new Vector2(-218, -20), new Vector2(220, 72), "SETTINGS", 20, Cyan, out _);
             settingsBtn.onClick.AddListener(() => SettingsModal.Instance?.Show());
 
             var closeBtn = CreateButton("CloseLobbyBtn", window, Red,
                 new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(-28, -18), new Vector2(150, 50), "CLOSE", 21, TextMain, out _);
+                new Vector2(-28, -20), new Vector2(180, 72), "CLOSE", 21, TextMain, out _);
             closeBtn.onClick.AddListener(() =>
             {
                 BattleAudioManager.Instance?.PlayButtonClick();
@@ -275,29 +275,29 @@ namespace KnowledgeWarrior.UI
             });
 
             _themeSubtitleText = CreateText("ThemeSubtitle", window, "", 18, TextSoft, TextAlignmentOptions.MidlineLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -74), new Vector2(560, 36)));
+                r => Place(r, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -104), new Vector2(560, 48)));
 
             _badgePillBg = CreateImage("BadgePill", window, Green);
-            Place(_badgePillBg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-28, -74), new Vector2(380, 42));
+            Place(_badgePillBg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-28, -104), new Vector2(400, 52));
             _badgePillText = CreateText("BadgePillText", _badgePillBg.rectTransform, "BEGINNER BADGE", 17, DarkText, TextAlignmentOptions.Center, true, Stretch);
 
             var statsCard = CreateImage("SubjectStatsCard", window, CardColor).rectTransform;
-            Place(statsCard, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -132), new Vector2(964, 214));
+            Place(statsCard, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(964, 272));
 
             _playerStatsText = CreateText("PlayerStatsText", statsCard, "", 20, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(-36, 40)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-36, 56)));
             _playerStatsText.enableAutoSizing = true;
-            _playerStatsText.fontSizeMin = 16;
-            _playerStatsText.fontSizeMax = 20;
+            _playerStatsText.fontSizeMax = UITypography.Size(20);
+            _playerStatsText.fontSizeMin = UITypography.AutoMin(UITypography.Size(20));
 
             _questionAlignmentText = CreateText("QuestionAlignText", statsCard, "", 17, TextSoft, TextAlignmentOptions.TopLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(-36, 54)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -72), new Vector2(-36, 84)));
 
             _levelProgressLabelText = CreateText("LevelProgressLabel", statsCard, "", 16, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(-36, 30)));
+                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(-36, 42)));
 
             var xpTrack = CreateImage("SubjectXpTrack", statsCard, TrackColor).rectTransform;
-            Place(xpTrack, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(-36, 22));
+            Place(xpTrack, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(-36, 26));
 
             _levelProgressFillImage = CreateImage("SubjectXpFill", xpTrack, Green);
             _levelProgressFill = _levelProgressFillImage.rectTransform;
@@ -305,20 +305,20 @@ namespace KnowledgeWarrior.UI
             SetFill(_levelProgressFill, 0f);
 
             var sidebarBorder = CreateImage("MonsterRosterPanelBorder", window, Cyan);
-            Place(sidebarBorder.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -364), new Vector2(964, 836));
+            Place(sidebarBorder.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -452), new Vector2(964, 690));
 
             var sidebar = CreateImage("MonsterRosterPanelFill", sidebarBorder.rectTransform, SidebarColor).rectTransform;
             Stretch(sidebar, 2, 2, 2, 2);
 
             _rosterHeaderText = CreateText("RosterHeader", sidebar, "STAGE MONSTER ROSTER", 23, Gold, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(-36, 32)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-36, 46)));
 
             _rosterSubheaderText = CreateText("RosterSubheader", sidebar, "", 18, Cyan, TextAlignmentOptions.MidlineLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -50), new Vector2(-36, 26)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -58), new Vector2(-36, 36)));
 
             _stageRows.Clear();
-            const float rowStartY = -92f;
-            const float rowHeight = 168f;
+            const float rowStartY = -100f;
+            const float rowHeight = 130f;
             const float rowGap = 14f;
 
             for (int i = 0; i < StagePreviewCount; i++)
@@ -331,13 +331,13 @@ namespace KnowledgeWarrior.UI
                 Stretch(rowFill, 2, 2, 2, 2);
 
                 var stageTagTxt = CreateText("StageTag", rowFill, "STAGE 1 • SUBJECT MONSTER", 17, Cyan, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(-36, 26)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(-36, 34)));
 
                 var nameTxt = CreateText("MonsterName", rowFill, "Monster Name", 25, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-36, 38)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -42), new Vector2(-36, 48)));
 
                 var statsTxt = CreateText("MonsterStats", rowFill, "HP: 100  •  ATK: 20  •  +30 XP", 19, TextSoft, TextAlignmentOptions.MidlineLeft, false,
-                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -104), new Vector2(-36, 34)));
+                    r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -90), new Vector2(-36, 34)));
 
                 _stageRows.Add(new MonsterStageRowWidgets
                 {
@@ -350,28 +350,29 @@ namespace KnowledgeWarrior.UI
             }
 
             _monsterModeCardBorder = CreateImage("MonsterModeBorder", window, Cyan);
-            Place(_monsterModeCardBorder.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(964, 576));
+            Place(_monsterModeCardBorder.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(964, 644));
             var monsterCard = CreateImage("MonsterModeFill", _monsterModeCardBorder.rectTransform, CardColor).rectTransform;
             Stretch(monsterCard, 2, 2, 2, 2);
 
             CreateText("MonsterTag", monsterCard, "4-STAGE ONLINE MONSTER AND BOSS EXPEDITION", 19, Cyan, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(-44, 28)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-44, 38)));
             CreateText("MonsterTitle", monsterCard, "BATTLE SUBJECT MONSTERS AND STAGE BOSS", 29, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(-44, 38)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-44, 52)));
             CreateText("MonsterDesc", monsterCard,
                 "Conquer 3 subject-themed monsters and 1 powerful Biome Boss scaled directly to your current Subject Level and Badge Tier.\n\n" +
                 "• Answer aligned live questions accurately on Attack turns to unleash combo strikes and critical hits\n" +
                 "• Answer accurately on Defend turns to raise your arcane shield and block incoming monster attacks\n" +
                 "• Start at Level 1 in every subject and advance strictly one level at a time up to Level 100",
                 20, TextSoft, TextAlignmentOptions.TopLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -108), new Vector2(-44, 232)));
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -108), new Vector2(-44, 290)));
 
             _expeditionSummaryText = CreateText("ExpeditionSummaryText", monsterCard, "", 18, Gold, TextAlignmentOptions.TopLeft, true,
-                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 118), new Vector2(-44, 96)));
+                r => Place(r, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 108), new Vector2(-44, 130)));
+            _expeditionSummaryText.textWrappingMode = TextWrappingModes.Normal;
 
             _fightMonstersBtn = CreateButton("FightMonstersBtn", monsterCard, Cyan,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                new Vector2(0, 22), new Vector2(860, 80), "BATTLE MONSTERS AND BOSS", 25, DarkText, out _fightMonstersBtnLabel);
+                new Vector2(0, 22), new Vector2(920, 84), "BATTLE MONSTERS AND BOSS", 25, DarkText, out _fightMonstersBtnLabel);
             _fightMonstersBtn.onClick.AddListener(() =>
             {
                 BattleAudioManager.Instance?.PlayButtonClick();
@@ -382,7 +383,7 @@ namespace KnowledgeWarrior.UI
 
             _restartStage1Btn = CreateButton("RestartStage1Btn", monsterCard, new Color(0.14f, 0.19f, 0.38f, 1f),
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                new Vector2(255f, 22f), new Vector2(350f, 80f), "RESTART STAGE 1", 21, Gold, out _);
+                new Vector2(290f, 22f), new Vector2(340f, 84f), "RESTART STAGE 1", 21, Gold, out _);
             _restartStage1Btn.onClick.AddListener(() =>
             {
                 BattleAudioManager.Instance?.PlayButtonClick();
@@ -426,11 +427,13 @@ namespace KnowledgeWarrior.UI
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
+            t.overflowMode = TextOverflowModes.Truncate;
+            t.textWrappingMode = bold ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
             t.color = color;
             t.alignment = align;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
+            UITypography.Bind(t, size, autoSize: true);
             layout?.Invoke((RectTransform)go.transform);
             return t;
         }
@@ -444,7 +447,9 @@ namespace KnowledgeWarrior.UI
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             img.gameObject.AddComponent<ButtonFX>();
-            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true, Stretch);
+            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true,
+                r => Stretch(r, 16, 16, 6, 6));
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
             return btn;
         }
 

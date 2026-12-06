@@ -17,6 +17,13 @@ function resolveApiBaseUrl() {
 }
 
 export const API_BASE = resolveApiBaseUrl();
+export const SESSION_INVALIDATED_EVENT = 'kw:session-invalidated';
+const SESSION_INVALID_CODES = new Set([
+  'SESSION_REPLACED',
+  'SESSION_INVALID',
+  'SESSION_INACTIVE_EXPIRED',
+  'ACCOUNT_BANNED',
+]);
 
 function getAuthHeaders(isMultipart = false) {
   const token = localStorage.getItem('kw_admin_token');
@@ -46,6 +53,18 @@ export async function request(endpoint, options = {}) {
 
   if (!response.ok) {
     const errorMsg = data.message || data.error || `HTTP error ${response.status}`;
+    if (
+      (response.status === 401 || response.status === 403) &&
+      localStorage.getItem('kw_admin_token') &&
+      (SESSION_INVALID_CODES.has(data.code) || response.status === 401)
+    ) {
+      localStorage.removeItem('kw_admin_token');
+      window.dispatchEvent(
+        new CustomEvent(SESSION_INVALIDATED_EVENT, {
+          detail: { code: data.code || 'SESSION_INVALID', message: errorMsg },
+        })
+      );
+    }
     const err = new Error(errorMsg);
     err.status = response.status;
     err.data = data;
@@ -69,6 +88,11 @@ export const api = {
       body: JSON.stringify({ username, password }),
     }),
 
+  logout: () =>
+    request('/auth/logout', {
+      method: 'POST',
+    }),
+
   getMe: () => request('/auth/me'),
 
   // Public / Shared
@@ -78,7 +102,7 @@ export const api = {
     const qs = new URLSearchParams(params).toString();
     return request(`/questions${qs ? `?${qs}` : ''}`);
   },
-  getLeaderboard: () => request('/leaderboard/global'),
+  getLeaderboard: (period = 'all') => request(`/leaderboard/global?period=${encodeURIComponent(period)}`),
 
   // Admin
   getStats: () => request('/admin/stats'),

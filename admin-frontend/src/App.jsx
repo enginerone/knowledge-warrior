@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import LoginPage from './components/LoginPage';
@@ -8,7 +8,7 @@ import QuestionBank from './components/QuestionBank';
 import DashboardOverview from './components/DashboardOverview';
 import LeaderboardView from './components/LeaderboardView';
 import RegisteredUsersView from './components/RegisteredUsersView';
-import { api } from './services/api';
+import { api, SESSION_INVALIDATED_EVENT } from './services/api';
 
 function normalizeQuestionText(text) {
   if (!text || typeof text !== 'string') return '';
@@ -35,7 +35,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [health, setHealth] = useState(null);
   const [stats, setStats] = useState(null);
   const [biomes, setBiomes] = useState([]);
   const [pendingQuestions, setPendingQuestions] = useState([]);
@@ -44,7 +43,13 @@ export default function App() {
   const [reviewLayout, setReviewLayout] = useState('grid');
   const [loadingPending, setLoadingPending] = useState(false);
   const [notification, setNotification] = useState(null);
+  const [loginNotice, setLoginNotice] = useState('');
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const mainContentRef = useRef(null);
+
+  useEffect(() => {
+    mainContentRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   // Show transient banner notification
   const notify = (msg, type = 'success') => {
@@ -55,11 +60,7 @@ export default function App() {
   // Initial load
   const loadInitialData = async () => {
     try {
-      const [healthData, biomesData] = await Promise.all([
-        api.getHealth().catch(() => null),
-        api.getBiomes().catch(() => ({ biomes: [] })),
-      ]);
-      setHealth(healthData);
+      const biomesData = await api.getBiomes().catch(() => ({ biomes: [] }));
       setBiomes(biomesData.biomes || []);
     } catch (e) {
       console.warn('Initial data load warning:', e);
@@ -109,6 +110,57 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const handleSessionInvalidated = (event) => {
+      setShowLogoutConfirm(false);
+      setUser(null);
+      setLoginNotice(
+        event?.detail?.message ||
+          'You were signed out because this account was logged in on another device. Please sign in again.'
+      );
+    };
+
+    window.addEventListener(SESSION_INVALIDATED_EVENT, handleSessionInvalidated);
+    return () => window.removeEventListener(SESSION_INVALIDATED_EVENT, handleSessionInvalidated);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+
+    const verifyActiveSession = () => {
+      if (!localStorage.getItem('kw_admin_token')) return;
+      api.getMe().catch(() => null);
+    };
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        verifyActiveSession();
+      }
+    }, 15000);
+
+    const onWindowFocus = () => verifyActiveSession();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        verifyActiveSession();
+      }
+    };
+
+    window.addEventListener('focus', onWindowFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onWindowFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!localStorage.getItem('kw_admin_token')) return;
+    api.getMe().catch(() => null);
+  }, [activeTab, user]);
+
+  useEffect(() => {
     if (!authChecked) return;
     if (user && window.location.pathname === '/login') {
       window.history.replaceState(null, '', '/');
@@ -123,6 +175,7 @@ export default function App() {
       );
     }
     localStorage.setItem('kw_admin_token', res.token);
+    setLoginNotice('');
     setUser(res.user);
     notify(`Welcome back, ${res.user.username}! Admin permissions unlocked.`);
     await loadUserDataAndStats();
@@ -143,9 +196,11 @@ export default function App() {
     setShowLogoutConfirm(true);
   };
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = async () => {
     setShowLogoutConfirm(false);
+    await api.logout().catch(() => null);
     localStorage.removeItem('kw_admin_token');
+    setLoginNotice('');
     setUser(null);
     notify('Signed out successfully.');
   };
@@ -290,14 +345,15 @@ export default function App() {
 
   // 2. Full-Screen Login Wall for Unauthenticated Guests
   if (!user) {
-    return <LoginPage onLoginSuccess={handleLogin} />;
+    return <LoginPage onLoginSuccess={handleLogin} sessionNotice={loginNotice} />;
   }
 
   // 3. Authenticated Admin Dashboard Layout (Full Viewport Space Maximized)
   return (
     <div
       style={{
-        minHeight: '100vh',
+        height: '100vh',
+        overflow: 'hidden',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
@@ -338,7 +394,7 @@ export default function App() {
             position: 'fixed',
             inset: 0,
             zIndex: 10000,
-            backgroundColor: 'rgba(2, 6, 23, 0.75)',
+            backgroundColor: 'var(--overlay-backdrop)',
             backdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
@@ -428,7 +484,7 @@ export default function App() {
       {/* Header */}
       <Header user={user} onLogout={handleRequestLogout} />
 
-      <div style={{ display: 'flex', flex: 1, width: '100%', minWidth: 0 }}>
+      <div style={{ display: 'flex', flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
         {/* Navigation Sidebar */}
         <Sidebar
           activeTab={activeTab}
@@ -438,10 +494,12 @@ export default function App() {
 
         {/* Main Content Area — Full Width Maximized */}
         <main
+          ref={mainContentRef}
           style={{
             flex: 1,
             width: '100%',
             minWidth: 0,
+            minHeight: 0,
             padding: '24px 32px',
             overflowY: 'auto',
           }}
@@ -449,7 +507,6 @@ export default function App() {
           {activeTab === 'dashboard' && (
             <DashboardOverview
               stats={stats}
-              health={health}
               onNavigate={(tab) => setActiveTab(tab)}
             />
           )}
@@ -492,7 +549,7 @@ export default function App() {
                         fontSize: '11px',
                         fontWeight: 700,
                         color: 'var(--accent-success)',
-                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        backgroundColor: 'var(--accent-success-soft)',
                         border: '1px solid rgba(16, 185, 129, 0.3)',
                         padding: '3px 10px',
                         borderRadius: 'var(--radius-full)',
@@ -502,7 +559,7 @@ export default function App() {
                     </span>
                   </div>
                   <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    Curate, edit, select all, and batch-approve unique AI-synthesized questions before they enter live student gameplay.
+                    Review, edit, and approve AI-generated questions before they appear in the game.
                   </p>
                 </div>
 
@@ -571,12 +628,12 @@ export default function App() {
                         alignItems: 'center',
                         padding: '9px 15px',
                         backgroundColor: allSelected
-                          ? 'rgba(59, 130, 246, 0.18)'
+                          ? 'var(--accent-primary-soft)'
                           : 'var(--bg-card)',
                         border: allSelected
                           ? '1px solid var(--accent-primary)'
                           : '1px solid var(--border-color)',
-                        color: allSelected ? '#93c5fd' : 'var(--text-primary)',
+                        color: allSelected ? 'var(--accent-primary-text)' : 'var(--text-primary)',
                         borderRadius: 'var(--radius-md)',
                         fontSize: '13px',
                         fontWeight: 700,
@@ -599,9 +656,9 @@ export default function App() {
                         disabled={bulkProcessing}
                         style={{
                           padding: '9px 14px',
-                          backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                          backgroundColor: 'var(--accent-danger-soft)',
                           border: '1px solid var(--accent-danger)',
-                          color: '#fca5a5',
+                          color: 'var(--accent-danger-text)',
                           borderRadius: 'var(--radius-md)',
                           fontSize: '13px',
                           fontWeight: 600,
@@ -707,7 +764,7 @@ export default function App() {
                       margin: '6px auto 20px',
                     }}
                   >
-                    All AI-generated questions have been reviewed and published. Upload a new PDF to generate more curriculum questions.
+                    All AI-generated questions have been reviewed and published. Upload a new lesson PDF to generate more questions.
                   </p>
                   <button
                     onClick={() => setActiveTab('ingestion')}
@@ -722,7 +779,7 @@ export default function App() {
                       cursor: 'pointer',
                     }}
                   >
-                    Ingest Lesson PDF
+                    Upload Lesson PDF
                   </button>
                 </div>
               ) : (

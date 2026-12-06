@@ -217,10 +217,10 @@ ${textContent.slice(0, 10000)}
 }
 
 /**
- * Generates strictly subject-specific, non-repeating curriculum questions for a given subject,
+ * Generates strictly subject-specific, non-repeating subject questions for a given subject,
  * topic, and difficulty tier without requiring a PDF upload.
  */
-async function generateSubjectCurriculumQuestions(options = {}) {
+async function generateSubjectQuestions(options = {}) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured in environment variables');
@@ -249,7 +249,7 @@ async function generateSubjectCurriculumQuestions(options = {}) {
       : '';
 
   const prompt = `
-You are a senior computer science curriculum author for the educational RPG "Knowledge Warrior".
+You are a senior computer science educator writing lesson questions for the educational RPG "Knowledge Warrior".
 Generate ${count} completely unique, strictly subject-specific combat questions EXCLUSIVELY for the subject "${subject}" (focusing on "${topic}" and closely related subtopics within "${subject}").
 
 Strict Requirements:
@@ -296,7 +296,7 @@ ${exclusionBlock}
 
 module.exports = {
   generateQuestionsFromText,
-  generateSubjectCurriculumQuestions,
+  generateSubjectQuestions,
   parseAndSanitizeQuestions,
   shuffleOptions,
   validateQuestion,

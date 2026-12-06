@@ -8,6 +8,7 @@ const {
   isDuplicateQuestion,
   filterUniqueQuestions,
 } = require('../services/questionDeduplicator');
+const { ensureSessionColumn } = require('../services/sessionService');
 
 const router = express.Router();
 
@@ -126,10 +127,12 @@ router.put('/users/:id/ban', async (req, res, next) => {
     }
 
     const nextBanState = typeof banned === 'boolean' ? banned : !targetUser.isBanned;
+    await ensureSessionColumn();
     const updateRes = await db.query(
       `UPDATE users
        SET is_banned = $1,
-           banned_at = CASE WHEN $1 = true THEN NOW() ELSE NULL END
+           banned_at = CASE WHEN $1 = true THEN NOW() ELSE NULL END,
+           active_session_token = CASE WHEN $1 = true THEN NULL ELSE active_session_token END
        WHERE id = $2
        RETURNING id, username, email, role, total_xp AS "totalXp", current_level AS "currentLevel", COALESCE(is_banned, false) AS "isBanned", banned_at AS "bannedAt"`,
       [nextBanState, id]
