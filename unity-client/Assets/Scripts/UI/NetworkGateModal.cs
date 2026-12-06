@@ -111,8 +111,10 @@ namespace KnowledgeWarrior.UI
                 : errorReason;
             _errorDetailText.color = Gold;
 
-            if (_retryButton != null) _retryButton.interactable = true;
-            if (_retryButtonLabel != null) _retryButtonLabel.text = "RETRY CONNECTION";
+            if (_retryButton != null)
+            {
+                UIButtonBusy.SetBusy(_retryButton, _retryButtonLabel, false, idleTextOverride: "RETRY CONNECTION");
+            }
             if (_offlinePracticeButton != null)
             {
                 _offlinePracticeButton.gameObject.SetActive(_onOfflinePracticeRequested != null);
@@ -129,12 +131,14 @@ namespace KnowledgeWarrior.UI
             _titleText.text = "CONNECTING TO ONLINE SERVER";
             _titleText.color = Cyan;
             _bodyText.text =
-                "Verifying internet connectivity, loading live curriculum questions, and synchronizing your warrior profile...";
+                "Verifying internet connectivity, loading live subject questions, and synchronizing your warrior profile...";
             _errorDetailText.text = statusMessage ?? "Establishing secure connection...";
             _errorDetailText.color = TextSoft;
 
-            if (_retryButton != null) _retryButton.interactable = false;
-            if (_retryButtonLabel != null) _retryButtonLabel.text = "CONNECTING";
+            if (_retryButton != null)
+            {
+                UIButtonBusy.SetBusy(_retryButton, _retryButtonLabel, true, "CONNECTING...");
+            }
             if (_offlinePracticeButton != null) _offlinePracticeButton.gameObject.SetActive(false);
         }
 
@@ -165,32 +169,33 @@ namespace KnowledgeWarrior.UI
             _modalGroup = backdrop.gameObject.AddComponent<CanvasGroup>();
 
             var cardBorder = CreateImage("GateCardBorder", backdrop.rectTransform, BorderColor);
-            Place(cardBorder.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 70), new Vector2(960, 710));
+            Place(cardBorder.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 90), new Vector2(1020, 1000));
 
             var card = CreateImage("GateCardFill", cardBorder.rectTransform, PanelColor).rectTransform;
             Stretch(card, 2, 2, 2, 2);
 
             CreateText("OnlineOnlyTag", card, "CONNECTION STATUS", 20, Cyan, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(860, 30)));
+                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(940, 44)));
 
             _titleText = CreateText("GateTitle", card, "INTERNET CONNECTION REQUIRED", 38, Red, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -82), new Vector2(860, 52)));
+                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -92), new Vector2(940, 140)));
 
             _bodyText = CreateText("GateBody", card, "", 23, TextSoft, TextAlignmentOptions.Center, false,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -162), new Vector2(860, 150)));
+                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -250), new Vector2(940, 290)));
             _bodyText.lineSpacing = 8f;
+            _bodyText.overflowMode = TextOverflowModes.Truncate;
 
             _errorDetailText = CreateText("GateErrorDetail", card, "", 21, Gold, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -340), new Vector2(860, 100)));
+                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -555), new Vector2(940, 150)));
 
             _retryButton = CreateButton("RetryConnectionBtn", card, Cyan,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                new Vector2(0, 128), new Vector2(620, 72), "RETRY CONNECTION", 25, DarkText, out _retryButtonLabel);
+                new Vector2(0, 156), new Vector2(860, 96), "RETRY CONNECTION", 25, DarkText, out _retryButtonLabel);
             _retryButton.onClick.AddListener(OnRetryClicked);
 
             _offlinePracticeButton = CreateButton("OfflinePracticeBtn", card, new Color(0.14f, 0.19f, 0.38f, 1f),
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                new Vector2(0, 36), new Vector2(620, 72), "OFFLINE PRACTICE MODE", 23, Gold, out _offlinePracticeButtonLabel);
+                new Vector2(0, 40), new Vector2(860, 96), "OFFLINE PRACTICE MODE", 23, Gold, out _offlinePracticeButtonLabel);
             _offlinePracticeButton.onClick.AddListener(() =>
             {
                 BattleAudioManager.Instance?.PlayButtonClick();
@@ -200,12 +205,12 @@ namespace KnowledgeWarrior.UI
             if (SyncManager.IsLocalDevelopmentEnvironment)
             {
                 var urlBar = CreateImage("ServerUrlBar", backdrop.rectTransform, PanelColor).rectTransform;
-                Place(urlBar, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(960, 62));
+                Place(urlBar, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(1020, 88));
 
                 CreateText("ServerUrlLabel", urlBar, "API SERVER:", 18, TextMuted, TextAlignmentOptions.MidlineLeft, true,
-                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(150, 40)));
+                    r => Place(r, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(210, 60)));
 
-                _serverUrlInput = CreateInputField("ServerUrlInput", urlBar, "Enter Knowledge Warrior API URL", new Vector2(70, -7), new Vector2(760, 48));
+                _serverUrlInput = CreateInputField("ServerUrlInput", urlBar, "Enter Knowledge Warrior API URL", new Vector2(116, -8), new Vector2(756, 72));
                 _serverUrlInput.text = SyncManager.ResolveApiBaseUrl();
                 _serverUrlInput.onEndEdit.AddListener(val => SyncManager.SetCustomApiBaseUrl(val));
             }
@@ -225,18 +230,19 @@ namespace KnowledgeWarrior.UI
         }
 
         private static TMP_Text CreateText(string name, Transform parent, string text, float size, Color color,
-            TextAlignmentOptions align, bool bold, Action<RectTransform> layout)
+            TextAlignmentOptions align, bool bold, Action<RectTransform> layout, bool autoSize = true)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.layer = LayerMask.NameToLayer("UI");
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
+            t.overflowMode = TextOverflowModes.Truncate;
             t.color = color;
             t.alignment = align;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
+            UITypography.Bind(t, size, autoSize: autoSize);
             layout?.Invoke((RectTransform)go.transform);
             return t;
         }
@@ -250,7 +256,9 @@ namespace KnowledgeWarrior.UI
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             img.gameObject.AddComponent<ButtonFX>();
-            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true, Stretch);
+            labelText = CreateText("Label", img.rectTransform, label, fontSize, textColor, TextAlignmentOptions.Center, true,
+                r => Stretch(r, 16f, 16f, 6f, 6f));
+            labelText.textWrappingMode = TextWrappingModes.NoWrap;
             return btn;
         }
 
@@ -266,8 +274,8 @@ namespace KnowledgeWarrior.UI
             textArea.SetParent(bg.rectTransform, false);
             Stretch(textArea, 18, 18, 6, 6);
 
-            var placeholderTxt = CreateText("Placeholder", textArea, placeholder, 21, TextMuted, TextAlignmentOptions.MidlineLeft, false, Stretch);
-            var inputTxt = CreateText("Text", textArea, "", 23, TextMain, TextAlignmentOptions.MidlineLeft, false, Stretch);
+            var placeholderTxt = CreateText("Placeholder", textArea, placeholder, 21, TextMuted, TextAlignmentOptions.MidlineLeft, false, Stretch, autoSize: false);
+            var inputTxt = CreateText("Text", textArea, "", 23, TextMain, TextAlignmentOptions.MidlineLeft, false, Stretch, autoSize: false);
 
             var input = bg.gameObject.AddComponent<TMP_InputField>();
             input.textViewport = textArea;

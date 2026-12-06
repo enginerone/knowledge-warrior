@@ -18,6 +18,8 @@ namespace KnowledgeWarrior.UI
         [SerializeField] private float speed = 18f;
         [SerializeField] private bool skin = true;
         [SerializeField] private bool idleShine;
+        [SerializeField] private float tapPaddingX = 6f;
+        [SerializeField] private float tapPaddingY = 5f;
 
         private Selectable _selectable;
         private RectTransform _target;
@@ -32,6 +34,7 @@ namespace KnowledgeWarrior.UI
         {
             _selectable = GetComponent<Selectable>();
             _target = transform as RectTransform;
+            UITapPadding.Expand(GetComponent<Graphic>(), tapPaddingX, tapPaddingY);
             if (skin && _target != null) BuildSkin();
         }
 

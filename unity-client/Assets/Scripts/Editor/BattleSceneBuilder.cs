@@ -389,40 +389,42 @@ namespace KnowledgeWarrior.EditorTools
 
         private static void BuildPlayerHud(RectTransform parent, Dictionary<string, Object> refs)
         {
-            var panel = Panel("PlayerHUD", parent, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -84), new Vector2(510, 138));
+            var panel = Panel("PlayerHUD", parent, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -PortraitLayoutController.HudTopOffset), new Vector2(PortraitLayoutController.HudWidth, PortraitLayoutController.HudHeight));
 
             var nameTxt = Text("Name", panel, "Knowledge Warrior", 25, TextMain, TextAlignmentOptions.MidlineLeft, true,
-                TopLeft(new Vector2(16, -10), new Vector2(326, 36)));
+                TopLeft(new Vector2(16, -12), new Vector2(296, 52)));
             nameTxt.enableAutoSizing = true;
-            nameTxt.fontSizeMin = 16;
-            nameTxt.fontSizeMax = 25;
+            nameTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            nameTxt.fontSizeMax = UITypography.Size(25);
+            nameTxt.fontSizeMin = UITypography.AutoMin(nameTxt.fontSizeMax);
             refs["playerNameText"] = nameTxt;
 
             var lvTxt = Text("Level", panel, "LV 1", 22, Gold, TextAlignmentOptions.MidlineRight, true,
-                TopRight(new Vector2(-16, -10), new Vector2(148, 36)));
+                TopRight(new Vector2(-16, -12), new Vector2(176, 52)));
             lvTxt.enableAutoSizing = true;
-            lvTxt.fontSizeMin = 15;
-            lvTxt.fontSizeMax = 22;
+            lvTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            lvTxt.fontSizeMax = UITypography.Size(22);
+            lvTxt.fontSizeMin = UITypography.AutoMin(lvTxt.fontSizeMax);
             refs["playerLevelText"] = lvTxt;
 
-            var (fill, ghost, label) = Bar("HP", panel, 16, 16, -54, 28, HpGreen);
+            var (fill, ghost, label) = Bar("HP", panel, 16, 16, -70, 44, HpGreen);
             refs["playerHpFill"] = fill;
             refs["playerHpGhost"] = ghost;
             refs["playerHpText"] = label;
 
-            var (xpFill, _, _) = Bar("XP", panel, 16, 176, -98, 14, Violet, withGhost: false, withLabel: false);
+            var (xpFill, _, _) = Bar("XP", panel, 16, 16, -172, 12, Violet, withGhost: false, withLabel: false);
             refs["playerXpFill"] = xpFill;
             var xpTxt = Text("XPText", panel, "0 PTS  •  0/80 XP", 17, TextSoft, TextAlignmentOptions.MidlineRight, false,
-                TopRight(new Vector2(-16, -90), new Vector2(154, 28)));
+                TopRight(new Vector2(-16, -124), new Vector2(478, 40)));
             xpTxt.enableAutoSizing = true;
-            xpTxt.fontSizeMin = 13;
-            xpTxt.fontSizeMax = 17;
+            xpTxt.fontSizeMax = UITypography.Size(17);
+            xpTxt.fontSizeMin = UITypography.AutoMin(xpTxt.fontSizeMax);
             refs["playerXpText"] = xpTxt;
 
             var coinBorder = Image("CoinHUD", parent, new Color(1f, 0.82f, 0.30f, 0.48f), _rounded);
             coinBorder.pixelsPerUnitMultiplier = 1.8f;
             coinBorder.raycastTarget = false;
-            Place(coinBorder.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -232), new Vector2(210, 46));
+            Place(coinBorder.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -PortraitLayoutController.CoinHudTopOffset), new Vector2(270, PortraitLayoutController.CoinHudHeight));
 
             var coinFill = Image("Fill", coinBorder.rectTransform, new Color(0.04f, 0.06f, 0.16f, 0.90f), _rounded);
             coinFill.pixelsPerUnitMultiplier = 1.8f;
@@ -430,7 +432,7 @@ namespace KnowledgeWarrior.EditorTools
             Stretch(coinFill.rectTransform, 2, 2, 2, 2);
 
             var coinIconRt = Rect("CoinIcon", coinFill.rectTransform);
-            Place(coinIconRt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(28, 28));
+            Place(coinIconRt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(38, 38));
             var coinIcon = coinIconRt.gameObject.AddComponent<Image>();
             coinIcon.sprite = UISprites.Coin;
             coinIcon.color = Color.white;
@@ -444,30 +446,30 @@ namespace KnowledgeWarrior.EditorTools
                 r.offsetMax = new Vector2(-12, -4);
             });
             coinTxt.enableAutoSizing = true;
-            coinTxt.fontSizeMin = 14;
-            coinTxt.fontSizeMax = 20;
+            coinTxt.fontSizeMax = UITypography.Size(20);
+            coinTxt.fontSizeMin = UITypography.AutoMin(coinTxt.fontSizeMax);
             refs["playerCoinText"] = coinTxt;
         }
 
         private static void BuildEnemyHud(RectTransform parent, Dictionary<string, Object> refs)
         {
-            var panel = Panel("EnemyHUD", parent, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -84), new Vector2(510, 138));
+            var panel = Panel("EnemyHUD", parent, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -PortraitLayoutController.HudTopOffset), new Vector2(PortraitLayoutController.HudWidth, PortraitLayoutController.HudHeight));
 
             var eName = Text("Name", panel, "Syntax Slime", 24, TextMain, TextAlignmentOptions.MidlineRight, true,
-                TopRight(new Vector2(-16, -10), new Vector2(374, 36)));
+                TopRight(new Vector2(-16, -12), new Vector2(340, 52)));
             eName.enableAutoSizing = true;
-            eName.fontSizeMin = 15;
-            eName.fontSizeMax = 24;
+            eName.fontSizeMax = UITypography.Size(24);
+            eName.fontSizeMin = UITypography.AutoMin(eName.fontSizeMax);
             refs["enemyNameText"] = eName;
 
             var tag = Image("BossTag", panel, Hex("FF8A3D"), _rounded);
-            Place(tag.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -12), new Vector2(92, 32));
+            Place(tag.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(120, 44));
             tag.pixelsPerUnitMultiplier = 3f;
             Text("Label", tag.rectTransform, "BOSS", 19, DarkText, TextAlignmentOptions.Center, true, StretchAll());
             tag.gameObject.SetActive(false);
             refs["bossTag"] = tag.gameObject;
 
-            var (fill, ghost, label) = Bar("HP", panel, 16, 16, -54, 28, HpRed);
+            var (fill, ghost, label) = Bar("HP", panel, 16, 16, -70, 44, HpRed);
             refs["enemyHpFill"] = fill;
             refs["enemyHpGhost"] = ghost;
             refs["enemyHpText"] = label;
@@ -477,15 +479,20 @@ namespace KnowledgeWarrior.EditorTools
         {
             var pill = Image("StagePill", parent, PanelColor, _rounded);
             pill.pixelsPerUnitMultiplier = 2f;
-            Place(pill.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(460, 54));
-            var stageTxt = Text("StageText", pill.rectTransform, "Citadel of Code  •  Stage 1/4", 21, TextSoft, TextAlignmentOptions.Center, true, StretchAll());
+            var pillRt = pill.rectTransform;
+            pillRt.anchorMin = new Vector2(0, 1);
+            pillRt.anchorMax = new Vector2(1, 1);
+            pillRt.pivot = new Vector2(0.5f, 1);
+            pillRt.offsetMin = new Vector2(20, -74);
+            pillRt.offsetMax = new Vector2(-292, -12);
+            var stageTxt = Text("StageText", pillRt, "Citadel of Code  •  Stage 1/4", 20, TextSoft, TextAlignmentOptions.Center, true, StretchAll());
             stageTxt.enableAutoSizing = true;
-            stageTxt.fontSizeMin = 15;
-            stageTxt.fontSizeMax = 21;
+            stageTxt.fontSizeMax = UITypography.Size(20);
+            stageTxt.fontSizeMin = UITypography.AutoMin(stageTxt.fontSizeMax);
             refs["stageText"] = stageTxt;
 
             var streak = Text("StreakText", parent, "", 26, Gold, TextAlignmentOptions.Center, true,
-                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(460, 40)));
+                r => Place(r, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -PortraitLayoutController.CoinHudTopOffset), new Vector2(460, PortraitLayoutController.CoinHudHeight)));
             streak.outlineWidth = 0.2f;
             streak.outlineColor = new Color32(10, 12, 30, 255);
             refs["streakText"] = streak;
@@ -499,8 +506,8 @@ namespace KnowledgeWarrior.EditorTools
             panelRt.anchorMin = new Vector2(0, 0);
             panelRt.anchorMax = new Vector2(1, 0);
             panelRt.pivot = new Vector2(0.5f, 0);
-            panelRt.offsetMin = new Vector2(20, 20);
-            panelRt.offsetMax = new Vector2(-20, 20 + 1040);
+            panelRt.offsetMin = new Vector2(20, PortraitLayoutController.QuestionPanelBottomOffset);
+            panelRt.offsetMax = new Vector2(-20, PortraitLayoutController.QuestionPanelBottomOffset + PortraitLayoutController.QuestionPanelHeight);
             var group = border.gameObject.AddComponent<CanvasGroup>();
             refs["questionPanel"] = group;
 
@@ -512,39 +519,45 @@ namespace KnowledgeWarrior.EditorTools
 
             var badge = Image("TurnBadge", p, Hex("FF8C4D"), _rounded);
             badge.pixelsPerUnitMultiplier = 2.5f;
-            Place(badge.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -18), new Vector2(180, 46));
+            Place(badge.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -16), new Vector2(268, 58));
             refs["turnBadge"] = badge;
-            refs["turnText"] = Text("TurnText", badge.rectTransform, "ATTACK", 25, DarkText, TextAlignmentOptions.Center, true, StretchAll());
+            refs["turnText"] = Text("TurnText", badge.rectTransform, "YOUR ATTACK", 24, DarkText, TextAlignmentOptions.Center, true, StretchAll());
 
-            refs["turnHintText"] = Text("TurnHint", p, "Answer correctly to strike!", 23, TextSoft, TextAlignmentOptions.MidlineLeft, false,
-                TopLeft(new Vector2(218, -18), new Vector2(780, 46)));
-
-            var topic = Text("TopicText", p, "Subject  ·  Topic  ·  Beginner", 20, TextMuted, TextAlignmentOptions.MidlineLeft, false,
-                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(-44, 34)));
-            topic.richText = false;
-            topic.overflowMode = TextOverflowModes.Ellipsis;
-            refs["topicText"] = topic;
-
-            var q = Text("QuestionText", p, "Question text goes here?", 34, TextMain, TextAlignmentOptions.MidlineLeft, true, r =>
+            refs["turnHintText"] = Text("TurnHint", p, "Answer accurately to strike the monster!", 21, TextSoft, TextAlignmentOptions.MidlineLeft, false, r =>
             {
                 r.anchorMin = new Vector2(0, 1);
                 r.anchorMax = new Vector2(1, 1);
                 r.pivot = new Vector2(0.5f, 1);
-                r.offsetMin = new Vector2(22, -112 - 236);
-                r.offsetMax = new Vector2(-22, -112);
+                r.offsetMin = new Vector2(304, -74);
+                r.offsetMax = new Vector2(-22, -16);
+            });
+
+            var topic = Text("TopicText", p, "Subject  ·  Topic  ·  Beginner", 19, TextMuted, TextAlignmentOptions.MidlineLeft, false,
+                r => Place(r, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -80), new Vector2(-44, 38)));
+            topic.richText = false;
+            topic.overflowMode = TextOverflowModes.Truncate;
+            refs["topicText"] = topic;
+
+            var q = Text("QuestionText", p, "Question text goes here?", 30, TextMain, TextAlignmentOptions.MidlineLeft, true, r =>
+            {
+                r.anchorMin = new Vector2(0, 1);
+                r.anchorMax = new Vector2(1, 1);
+                r.pivot = new Vector2(0.5f, 1);
+                r.offsetMin = new Vector2(22, -388);
+                r.offsetMax = new Vector2(-22, -122);
             });
             q.richText = false;
             q.enableAutoSizing = true;
-            q.fontSizeMin = 20;
-            q.fontSizeMax = 34;
+            q.fontSizeMax = PortraitLayoutController.QuestionFontMax;
+            q.fontSizeMin = PortraitLayoutController.QuestionFontMin;
             refs["questionText"] = q;
 
             var grid = Rect("Answers", p);
             grid.anchorMin = new Vector2(0, 0);
             grid.anchorMax = new Vector2(1, 0);
             grid.pivot = new Vector2(0.5f, 0);
-            grid.offsetMin = new Vector2(22, 22);
-            grid.offsetMax = new Vector2(-22, 22 + 646);
+            grid.offsetMin = new Vector2(22, 18);
+            grid.offsetMax = new Vector2(-22, 18 + PortraitLayoutController.AnswerDeckHeight);
             for (int i = 0; i < 4; i++) refs[$"answer{i}"] = AnswerButtonUI(grid, i);
 
             var fb = Image("Feedback", p, PanelSolid, _rounded);
@@ -553,40 +566,40 @@ namespace KnowledgeWarrior.EditorTools
             fbRt.anchorMin = new Vector2(0, 1);
             fbRt.anchorMax = new Vector2(1, 1);
             fbRt.pivot = new Vector2(0.5f, 1);
-            fbRt.offsetMin = new Vector2(12, -12 - 344);
-            fbRt.offsetMax = new Vector2(-12, -12);
+            fbRt.offsetMin = new Vector2(12, -410);
+            fbRt.offsetMax = new Vector2(-12, -10);
             refs["feedbackGroup"] = fb.gameObject.AddComponent<CanvasGroup>();
 
-            refs["feedbackTitle"] = Text("Title", fbRt, "Correct!", 34, HpGreen, TextAlignmentOptions.MidlineLeft, true, r =>
+            refs["feedbackTitle"] = Text("Title", fbRt, "Correct!", 32, HpGreen, TextAlignmentOptions.MidlineLeft, true, r =>
             {
                 r.anchorMin = new Vector2(0, 1);
                 r.anchorMax = new Vector2(1, 1);
                 r.pivot = new Vector2(0.5f, 1);
-                r.offsetMin = new Vector2(22, -16 - 46);
-                r.offsetMax = new Vector2(-22, -16);
+                r.offsetMin = new Vector2(22, -74);
+                r.offsetMax = new Vector2(-22, -14);
             });
 
-            var body = Text("Explanation", fbRt, "Explanation goes here.", 25, Hex("DCE4FF"), TextAlignmentOptions.TopLeft, false, r =>
+            var body = Text("Explanation", fbRt, "Explanation goes here.", 24, Hex("DCE4FF"), TextAlignmentOptions.TopLeft, false, r =>
             {
                 r.anchorMin = new Vector2(0, 0);
                 r.anchorMax = new Vector2(1, 1);
-                r.offsetMin = new Vector2(22, 96);
-                r.offsetMax = new Vector2(-22, -68);
+                r.offsetMin = new Vector2(22, 108);
+                r.offsetMax = new Vector2(-22, -80);
             });
             body.richText = false;
             body.enableAutoSizing = true;
-            body.fontSizeMin = 17;
-            body.fontSizeMax = 25;
+            body.fontSizeMax = UITypography.Size(24);
+            body.fontSizeMin = UITypography.AutoMin(body.fontSizeMax);
             refs["feedbackBody"] = body;
 
-            refs["continueButton"] = PrimaryButton("ContinueButton", fbRt, "CONTINUE", 28,
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(420, 70), out _);
+            refs["continueButton"] = PrimaryButton("ContinueButton", fbRt, "CONTINUE", 26,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(460, 82), out _);
         }
 
         private static AnswerButton AnswerButtonUI(RectTransform grid, int index)
         {
-            const float cardHeight = 148f;
-            const float gap = 18f;
+            const float cardHeight = PortraitLayoutController.AnswerCardHeight;
+            const float gap = PortraitLayoutController.AnswerGap;
             float topOffset = -index * (cardHeight + gap);
 
             var bg = Image($"Answer{(char)('A' + index)}", grid, new Color(0.11f, 0.14f, 0.32f, 0.96f), _rounded);
@@ -610,19 +623,19 @@ namespace KnowledgeWarrior.EditorTools
             var badge = Image("LetterBadge", rt, Cyan, _rounded);
             badge.pixelsPerUnitMultiplier = 2.2f;
             badge.raycastTarget = false;
-            Place(badge.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(64, 64));
+            Place(badge.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(76, 76));
             var letter = Text("Letter", badge.rectTransform, ((char)('A' + index)).ToString(), 30, DarkText, TextAlignmentOptions.Center, true, StretchAll());
 
             var label = Text("Label", rt, "Answer", 27, TextMain, TextAlignmentOptions.MidlineLeft, false, r =>
             {
                 Stretch(r);
-                r.offsetMin = new Vector2(100, 10);
-                r.offsetMax = new Vector2(-20, -10);
+                r.offsetMin = new Vector2(112, 8);
+                r.offsetMax = new Vector2(-20, -8);
             });
             label.richText = false;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 17;
-            label.fontSizeMax = 27;
+            label.fontSizeMax = UITypography.Size(27);
+            label.fontSizeMin = UITypography.MinSize;
 
             var answer = bg.gameObject.AddComponent<AnswerButton>();
             var so = new SerializedObject(answer);
@@ -645,21 +658,39 @@ namespace KnowledgeWarrior.EditorTools
             rt.anchorMax = new Vector2(1, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(0, 380);
-            rt.sizeDelta = new Vector2(0, 188);
+            rt.sizeDelta = new Vector2(0, PortraitLayoutController.BannerHeight);
             refs["bannerGroup"] = strip.gameObject.AddComponent<CanvasGroup>();
 
-            var title = Text("Title", rt, "BOSS BATTLE", 62, Gold, TextAlignmentOptions.Center, true, r =>
+            var title = Text("Title", rt, "BOSS BATTLE", 46, Gold, TextAlignmentOptions.Center, true, r =>
             {
-                Stretch(r);
-                r.offsetMin = new Vector2(0, 56);
+                r.anchorMin = new Vector2(0, 1);
+                r.anchorMax = new Vector2(1, 1);
+                r.pivot = new Vector2(0.5f, 1);
+                r.offsetMin = new Vector2(32, -120);
+                r.offsetMax = new Vector2(-32, -14);
             });
-            title.characterSpacing = 4f;
+            title.characterSpacing = 3f;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Truncate;
+            title.enableAutoSizing = true;
+            title.fontSizeMax = UITypography.Size(46);
+            title.fontSizeMin = Mathf.Round(20f * UITypography.Scale);
             refs["bannerTitle"] = title;
-            refs["bannerSubtitle"] = Text("Subtitle", rt, "Enemy Name", 32, TextMain, TextAlignmentOptions.Center, false, r =>
+
+            var sub = Text("Subtitle", rt, "Enemy Name", 24, TextMain, TextAlignmentOptions.Center, false, r =>
             {
-                Stretch(r);
-                r.offsetMax = new Vector2(0, -118);
+                r.anchorMin = new Vector2(0, 0);
+                r.anchorMax = new Vector2(1, 0);
+                r.pivot = new Vector2(0.5f, 0);
+                r.offsetMin = new Vector2(32, 14);
+                r.offsetMax = new Vector2(-32, 78);
             });
+            sub.textWrappingMode = TextWrappingModes.NoWrap;
+            sub.overflowMode = TextOverflowModes.Truncate;
+            sub.enableAutoSizing = true;
+            sub.fontSizeMax = UITypography.Size(24);
+            sub.fontSizeMin = Mathf.Round(16f * UITypography.Scale);
+            refs["bannerSubtitle"] = sub;
         }
 
         private static void BuildResult(Transform root, Dictionary<string, Object> refs)
@@ -670,7 +701,8 @@ namespace KnowledgeWarrior.EditorTools
 
             var border = Image("Card", dim.rectTransform, BorderColor, _rounded);
             border.pixelsPerUnitMultiplier = 1.2f;
-            Place(border.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960, 680));
+            Place(border.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(PortraitLayoutController.ResultCardWidth, PortraitLayoutController.ResultCardHeight));
             refs["resultCard"] = border.rectTransform;
 
             var card = Image("Fill", border.rectTransform, PanelSolid, _rounded);
@@ -680,35 +712,40 @@ namespace KnowledgeWarrior.EditorTools
 
             var accent = Image("Accent", c, HpGreen, _rounded);
             accent.pixelsPerUnitMultiplier = 6f;
-            Place(accent.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -26), new Vector2(180, 10));
+            Place(accent.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -22), new Vector2(200, 10));
             refs["resultAccent"] = accent;
 
-            var title = Text("Title", c, "VICTORY!", 84, HpGreen, TextAlignmentOptions.Center, true, r =>
+            var title = Text("Title", c, "VICTORY!", 44, HpGreen, TextAlignmentOptions.Center, true, r =>
             {
                 r.anchorMin = new Vector2(0, 1);
                 r.anchorMax = new Vector2(1, 1);
                 r.pivot = new Vector2(0.5f, 1);
-                r.offsetMin = new Vector2(30, -60 - 110);
-                r.offsetMax = new Vector2(-30, -60);
+                r.offsetMin = new Vector2(36, -142);
+                r.offsetMax = new Vector2(-36, -44);
             });
-            title.characterSpacing = 4f;
+            title.characterSpacing = 2f;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Truncate;
+            title.enableAutoSizing = true;
+            title.fontSizeMax = UITypography.Size(44);
+            title.fontSizeMin = Mathf.Round(18f * UITypography.Scale);
             refs["resultTitle"] = title;
 
-            var body = Text("Body", c, "Result details", 34, Hex("DCE4FF"), TextAlignmentOptions.Center, false, r =>
+            var body = Text("Body", c, "Result details", 24, Hex("DCE4FF"), TextAlignmentOptions.Center, false, r =>
             {
                 Stretch(r);
-                r.offsetMin = new Vector2(50, 170);
-                r.offsetMax = new Vector2(-50, -180);
+                r.offsetMin = new Vector2(44, 156);
+                r.offsetMax = new Vector2(-44, -158);
             });
-            body.richText = true; // used for the coloured LEVEL UP line
-            body.lineSpacing = 12f;
+            body.richText = true;
+            body.lineSpacing = 8f;
             body.enableAutoSizing = true;
-            body.fontSizeMin = 22;
-            body.fontSizeMax = 34;
+            body.fontSizeMax = UITypography.Size(24);
+            body.fontSizeMin = Mathf.Round(16f * UITypography.Scale);
             refs["resultBody"] = body;
 
-            refs["resultButton"] = PrimaryButton("ResultButton", c, "NEXT BATTLE", 36,
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(460, 104), out var label);
+            refs["resultButton"] = PrimaryButton("ResultButton", c, "NEXT BATTLE", 24,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 34), new Vector2(860, 96), out var label);
             refs["resultButtonLabel"] = label;
         }
 
@@ -729,8 +766,14 @@ namespace KnowledgeWarrior.EditorTools
             nav.mode = Navigation.Mode.None;
             button.navigation = nav;
             img.gameObject.AddComponent<ButtonFX>();
-            label = Text("Label", img.rectTransform, text, size, DarkText, TextAlignmentOptions.Center, true, StretchAll());
-            label.characterSpacing = 3f;
+            label = Text("Label", img.rectTransform, text, size, DarkText, TextAlignmentOptions.Center, true,
+                r => Stretch(r, 20, 20, 8, 8));
+            label.characterSpacing = 1.5f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Truncate;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = UITypography.Size(size);
+            label.fontSizeMin = Mathf.Round(15f * UITypography.Scale);
             return button;
         }
 
@@ -777,7 +820,7 @@ namespace KnowledgeWarrior.EditorTools
             TMP_Text label = null;
             if (withLabel)
             {
-                label = Text(name + "Text", rt, "100 / 100", Mathf.Max(16, height * 0.72f), Color.white, TextAlignmentOptions.Center, true, StretchAll());
+                label = Text(name + "Text", rt, "100 / 100", 20f, Color.white, TextAlignmentOptions.Center, true, StretchAll());
                 label.outlineWidth = 0.25f;
                 label.outlineColor = new Color32(0, 0, 0, 200);
             }
@@ -811,7 +854,7 @@ namespace KnowledgeWarrior.EditorTools
             var rt = Rect(name, parent);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
+            t.fontSize = UITypography.Size(size);
             t.color = color;
             t.alignment = alignment;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;

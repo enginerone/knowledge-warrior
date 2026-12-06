@@ -378,7 +378,15 @@ namespace KnowledgeWarrior.Progress
                 if (qReq.result != UnityWebRequest.Result.Success)
                 {
                     IsSyncing = false;
-                    string err = $"Failed to download live curriculum questions ({qReq.responseCode}): {qReq.error}";
+                    string responseBody = qReq.downloadHandler != null ? qReq.downloadHandler.text : null;
+                    if (AuthManager.IsSessionRevokedResponse(qReq.responseCode, responseBody, out string sessionReason))
+                    {
+                        if (AuthManager.Instance != null) AuthManager.Instance.HandleSessionInvalidated(sessionReason);
+                        OnSyncFinished?.Invoke(false);
+                        onComplete?.Invoke(false, sessionReason);
+                        yield break;
+                    }
+                    string err = $"Failed to download live subject questions ({qReq.responseCode}): {qReq.error}";
                     ReportConnectionLost(err);
                     OnSyncFinished?.Invoke(false);
                     onComplete?.Invoke(false, err);
@@ -454,6 +462,14 @@ namespace KnowledgeWarrior.Progress
 
             if (req.result != UnityWebRequest.Result.Success)
             {
+                string responseBody = req.downloadHandler != null ? req.downloadHandler.text : null;
+                if (AuthManager.IsSessionRevokedResponse(req.responseCode, responseBody, out string sessionReason))
+                {
+                    if (AuthManager.Instance != null) AuthManager.Instance.HandleSessionInvalidated(sessionReason);
+                    OnSyncFinished?.Invoke(false);
+                    onComplete?.Invoke(false, sessionReason, 0);
+                    yield break;
+                }
                 string err = $"Server rejected battle sync ({req.responseCode}): {req.error}";
                 LastError = err;
                 OnSyncFinished?.Invoke(false);
@@ -544,6 +560,12 @@ namespace KnowledgeWarrior.Progress
             string responseText = req.downloadHandler?.text ?? string.Empty;
             if (req.result != UnityWebRequest.Result.Success)
             {
+                if (AuthManager.IsSessionRevokedResponse(req.responseCode, responseText, out string sessionReason))
+                {
+                    if (AuthManager.Instance != null) AuthManager.Instance.HandleSessionInvalidated(sessionReason);
+                    onComplete?.Invoke(false, sessionReason, ProgressManager.Current.coins);
+                    yield break;
+                }
                 string errMsg = null;
                 try
                 {
@@ -606,6 +628,12 @@ namespace KnowledgeWarrior.Progress
             req.SetRequestHeader("Content-Type", "application/json");
             AttachAuthHeaderIfPresent(req);
             yield return req.SendWebRequest();
+
+            if (req.result != UnityWebRequest.Result.Success &&
+                AuthManager.IsSessionRevokedResponse(req.responseCode, req.downloadHandler != null ? req.downloadHandler.text : null, out string sessionReason))
+            {
+                if (AuthManager.Instance != null) AuthManager.Instance.HandleSessionInvalidated(sessionReason);
+            }
         }
 
         public void ForceSyncAll(Action<bool, string> onComplete = null)
@@ -646,6 +674,12 @@ namespace KnowledgeWarrior.Progress
             AttachAuthHeaderIfPresent(req);
 
             yield return req.SendWebRequest();
+
+            if (req.result != UnityWebRequest.Result.Success &&
+                AuthManager.IsSessionRevokedResponse(req.responseCode, req.downloadHandler != null ? req.downloadHandler.text : null, out string sessionReason))
+            {
+                if (AuthManager.Instance != null) AuthManager.Instance.HandleSessionInvalidated(sessionReason);
+            }
         }
 
         /// <summary>
@@ -681,6 +715,14 @@ namespace KnowledgeWarrior.Progress
                 req.SetRequestHeader("Content-Type", "application/json");
                 AttachAuthHeaderIfPresent(req);
                 yield return req.SendWebRequest();
+
+                if (req.result != UnityWebRequest.Result.Success &&
+                    AuthManager.IsSessionRevokedResponse(req.responseCode, req.downloadHandler != null ? req.downloadHandler.text : null, out string sessionReason))
+                {
+                    if (AuthManager.Instance != null) AuthManager.Instance.HandleSessionInvalidated(sessionReason);
+                    onComplete?.Invoke(false, sessionReason);
+                    yield break;
+                }
             }
 
             yield return VerifyOnlineAndLoadQuestionsRoutine(onComplete);

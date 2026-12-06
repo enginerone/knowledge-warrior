@@ -133,7 +133,7 @@ namespace KnowledgeWarrior.UI
 
             var crestFrame = CreateImage("BrandCrestBorder", bg.rectTransform, new Color(Gold.r, Gold.g, Gold.b, 0.75f));
             Place(crestFrame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 120f), new Vector2(268f, 268f));
+                new Vector2(0f, 150f), new Vector2(268f, 268f));
             _logoRect = crestFrame.rectTransform;
 
             var crestFill = CreateImage("Fill", crestFrame.rectTransform, CardColor);
@@ -149,15 +149,15 @@ namespace KnowledgeWarrior.UI
 
             CreateText("BrandTitle", bg.rectTransform, "KNOWLEDGE WARRIOR", 48f, Gold, TextAlignmentOptions.Center, true,
                 r => Place(r, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0f, -76f), new Vector2(920f, 64f)));
+                    new Vector2(0f, -76f), new Vector2(1020f, 96f)));
 
-            CreateText("BrandTagline", bg.rectTransform, "ARCANE CURRICULUM RPG", 24f, Cyan, TextAlignmentOptions.Center, true,
+            CreateText("BrandTagline", bg.rectTransform, "EDUCATIONAL BATTLE RPG", 24f, Cyan, TextAlignmentOptions.Center, true,
                 r => Place(r, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0f, -132f), new Vector2(780f, 36f)));
+                    new Vector2(0f, -176f), new Vector2(960f, 56f)));
 
             var track = CreateImage("LoadingTrack", bg.rectTransform, new Color(0.09f, 0.13f, 0.28f, 0.95f));
             Place(track.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -210f), new Vector2(480f, 14f));
+                new Vector2(0f, -270f), new Vector2(480f, 14f));
 
             var fill = CreateImage("LoadingFill", track.rectTransform, Cyan);
             _progressFill = fill.rectTransform;
@@ -166,7 +166,7 @@ namespace KnowledgeWarrior.UI
 
             CreateText("StudioCaption", bg.rectTransform, "KNOWLEDGE WARRIOR STUDIOS", 18f, TextSoft, TextAlignmentOptions.Center, false,
                 r => Place(r, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 68f), new Vector2(640f, 30f)));
+                    new Vector2(0f, 68f), new Vector2(960f, 50f)));
         }
 
         private static Image CreateImage(string name, Transform parent, Color color)
@@ -188,11 +188,12 @@ namespace KnowledgeWarrior.UI
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
+            t.overflowMode = TextOverflowModes.Truncate;
             t.color = color;
             t.alignment = align;
             t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.raycastTarget = false;
+            UITypography.Bind(t, size, autoSize: true);
             layout?.Invoke((RectTransform)go.transform);
             return t;
         }

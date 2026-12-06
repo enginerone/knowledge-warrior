@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import brandLogo from '../assets/brand-logo.png';
+import ThemeSwitch from './ThemeSwitch';
 
-export default function LoginPage({ onLoginSuccess }) {
+export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -38,6 +39,10 @@ export default function LoginPage({ onLoginSuccess }) {
       padding: '24px',
       position: 'relative',
     }}>
+      <div style={{ position: 'absolute', top: '20px', right: '24px' }}>
+        <ThemeSwitch />
+      </div>
+
       {/* Brand Card */}
       <div style={{
         width: '100%',
@@ -81,7 +86,7 @@ export default function LoginPage({ onLoginSuccess }) {
             marginTop: '6px',
             fontWeight: 500,
           }}>
-            Administrator Operations Portal
+            Admin Portal Login
           </p>
         </div>
 
@@ -102,6 +107,22 @@ export default function LoginPage({ onLoginSuccess }) {
           <span>Developer-only console. Player registration & login take place inside the Unity game client.</span>
         </div>
 
+        {/* Session Notice */}
+        {sessionNotice && !error && (
+          <div style={{
+            padding: '12px 14px',
+            backgroundColor: 'var(--accent-warning-soft)',
+            border: '1px solid var(--accent-warning)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--accent-warning-text)',
+            fontSize: '13px',
+            fontWeight: 600,
+            marginBottom: '20px',
+          }}>
+            {sessionNotice}
+          </div>
+        )}
+
         {/* Error message */}
         {error && (
           <div style={{
@@ -109,7 +130,7 @@ export default function LoginPage({ onLoginSuccess }) {
             backgroundColor: 'var(--accent-danger-glow)',
             border: '1px solid var(--accent-danger)',
             borderRadius: 'var(--radius-md)',
-            color: '#fca5a5',
+            color: 'var(--accent-danger-text)',
             fontSize: '13px',
             marginBottom: '20px',
             display: 'flex',

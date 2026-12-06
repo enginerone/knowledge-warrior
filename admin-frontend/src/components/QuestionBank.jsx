@@ -19,7 +19,6 @@ function deduplicateQuestions(list = []) {
 
 export default function QuestionBank({ biomes }) {
   const [questions, setQuestions] = useState([]);
-  const [versionHash, setVersionHash] = useState('');
   const [loading, setLoading] = useState(true);
   const [subjectFilter, setSubjectFilter] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState('');
@@ -35,7 +34,6 @@ export default function QuestionBank({ biomes }) {
 
       const data = await api.getQuestions(params);
       setQuestions(deduplicateQuestions(data.questions || []));
-      setVersionHash(data.versionHash || '');
     } catch (err) {
       console.error('Failed to load questions:', err);
     } finally {
@@ -74,28 +72,11 @@ export default function QuestionBank({ biomes }) {
             📚 Active Question Bank ({filteredQuestions.length})
           </h2>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            All unique, educator-approved questions deployed to mobile and desktop game clients.
+            All unique, approved questions deployed to the game.
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          {versionHash && (
-            <div
-              style={{
-                backgroundColor: 'var(--bg-surface)',
-                border: '1px solid var(--border-color)',
-                padding: '7px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '12px',
-              }}
-            >
-              <span style={{ color: 'var(--text-muted)' }}>Dataset SHA-256: </span>
-              <code style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
-                {versionHash.slice(0, 12)}...
-              </code>
-            </div>
-          )}
-
           <div
             style={{
               display: 'inline-flex',
@@ -157,7 +138,7 @@ export default function QuestionBank({ biomes }) {
         <div style={{ flex: '1 1 280px' }}>
           <input
             type="text"
-            placeholder="🔍 Search question text or curriculum concepts..."
+            placeholder="Search questions or lesson topics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
@@ -271,7 +252,7 @@ export default function QuestionBank({ biomes }) {
                   ? 'var(--accent-warning)'
                   : q.difficulty === 3
                     ? 'var(--accent-danger)'
-                    : '#a855f7';
+                    : 'var(--accent-purple)';
 
             return (
               <div
@@ -348,13 +329,13 @@ export default function QuestionBank({ biomes }) {
                             padding: '8px 12px',
                             borderRadius: 'var(--radius-md)',
                             backgroundColor: isCorrect
-                              ? 'rgba(16, 185, 129, 0.12)'
+                              ? 'var(--accent-success-soft)'
                               : 'var(--bg-card)',
                             border: isCorrect
                               ? '1px solid var(--accent-success)'
                               : '1px solid var(--border-color)',
                             fontSize: '13px',
-                            color: isCorrect ? '#6ee7b7' : 'var(--text-secondary)',
+                            color: isCorrect ? 'var(--accent-success-text)' : 'var(--text-secondary)',
                             fontWeight: isCorrect ? 600 : 400,
                           }}
                         >

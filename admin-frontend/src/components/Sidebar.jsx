@@ -4,7 +4,7 @@ export default function Sidebar({ activeTab, setActiveTab, pendingCount = 0 }) {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'users', label: 'Registered Users' },
-    { id: 'ingestion', label: 'PDF AI Ingestion' },
+    { id: 'ingestion', label: 'Lesson PDF Upload' },
     { id: 'review', label: 'Review Queue', badge: pendingCount },
     { id: 'bank', label: 'Question Bank' },
     { id: 'leaderboard', label: 'Leaderboard' },
@@ -20,6 +20,8 @@ export default function Sidebar({ activeTab, setActiveTab, pendingCount = 0 }) {
       flexDirection: 'column',
       gap: '6px',
       flexShrink: 0,
+      height: '100%',
+      overflowY: 'auto',
     }}>
       <div style={{
         fontSize: '11px',
@@ -72,7 +74,7 @@ export default function Sidebar({ activeTab, setActiveTab, pendingCount = 0 }) {
             {item.badge > 0 && (
               <span style={{
                 backgroundColor: 'var(--accent-warning)',
-                color: '#000000',
+                color: 'var(--badge-on-warning)',
                 fontSize: '11px',
                 fontWeight: 800,
                 padding: '2px 7px',

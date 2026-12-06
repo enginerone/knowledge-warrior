@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function DashboardOverview({ stats, health, onNavigate }) {
+export default function DashboardOverview({ stats, onNavigate }) {
   const cards = [
     {
       title: 'Live Approved Pool',
@@ -16,7 +16,7 @@ export default function DashboardOverview({ stats, health, onNavigate }) {
       value: stats?.questions?.pending ?? 0,
       icon: '⏳',
       color: 'var(--accent-warning)',
-      sub: 'AI-generated awaiting curation',
+      sub: 'AI-generated questions waiting for approval',
       action: () => onNavigate('review'),
       actionLabel: 'Open Queue',
     },
@@ -30,13 +30,13 @@ export default function DashboardOverview({ stats, health, onNavigate }) {
       actionLabel: 'Track Registered Users',
     },
     {
-      title: 'PDF Curriculum Uploads',
+      title: 'Lesson PDF Uploads',
       value: stats?.uploadsCount ?? 0,
       icon: '📑',
-      color: '#a855f7',
-      sub: 'Textbook chapters parsed',
+      color: 'var(--accent-purple)',
+      sub: 'Lesson PDFs processed',
       action: () => onNavigate('ingestion'),
-      actionLabel: 'Ingest New PDF',
+      actionLabel: 'Upload Lesson PDF',
     },
   ];
 
@@ -44,10 +44,10 @@ export default function DashboardOverview({ stats, health, onNavigate }) {
     <div>
       <div style={{ marginBottom: '28px' }}>
         <h2 style={{ fontSize: '26px', fontWeight: 800, color: 'var(--text-primary)' }}>
-          Curriculum & Game Operations Dashboard
+          Lesson & Game Dashboard
         </h2>
         <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Overview of live question pools, AI curriculum synthesis, and cloud infrastructure status.
+          Overview of approved questions, AI question generation, and registered players.
         </p>
       </div>
 
@@ -115,53 +115,6 @@ export default function DashboardOverview({ stats, health, onNavigate }) {
             </button>
           </div>
         ))}
-      </div>
-
-      {/* Cloud & AI Topology Card */}
-      <div style={{
-        backgroundColor: 'var(--bg-surface)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 'var(--radius-lg)',
-        padding: '24px',
-        boxShadow: 'var(--shadow-sm)',
-      }}>
-        <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span>🌐</span> Infrastructure Topology & Cloud Health
-        </h3>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '16px',
-        }}>
-          <div style={{ padding: '14px', backgroundColor: 'var(--bg-card)', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block' }}>Database Service</span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              PostgreSQL v17 ({health?.databaseName || 'knowar_db'})
-            </span>
-          </div>
-
-          <div style={{ padding: '14px', backgroundColor: 'var(--bg-card)', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block' }}>AI Pipeline Model</span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--accent-primary)' }}>
-              Google Gemini 3.8 Flash
-            </span>
-          </div>
-
-          <div style={{ padding: '14px', backgroundColor: 'var(--bg-card)', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block' }}>Server Uptime</span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--accent-success)' }}>
-              {health?.uptimeSeconds ? `${health.uptimeSeconds} seconds online` : 'Active'}
-            </span>
-          </div>
-
-          <div style={{ padding: '14px', backgroundColor: 'var(--bg-card)', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block' }}>Client Deployment</span>
-            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              Unity 2D URP Android Client
-            </span>
-          </div>
-        </div>
       </div>
     </div>
   );

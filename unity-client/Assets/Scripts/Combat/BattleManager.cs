@@ -85,6 +85,7 @@ namespace KnowledgeWarrior.Combat
         private SubjectLobbyModal _subjectLobbyModal;
         private GameMechanicsModal _gameMechanicsModal;
         private BrandIntroModal _brandIntroModal;
+        private OnboardingModal _onboardingModal;
         private AuthGateModal _authGateModal;
         private NetworkGateModal _networkGateModal;
 
@@ -138,6 +139,13 @@ namespace KnowledgeWarrior.Combat
                     SwitchFromOfflineToOnlineMode);
                 _subjectLobbyModal = SubjectLobbyModal.EnsureOnCanvas(canvas, OnSubjectLobbyLaunchRequested);
                 _gameMechanicsModal = GameMechanicsModal.EnsureOnCanvas(canvas);
+                BottomNavBar.EnsureOnCanvas(
+                    canvas,
+                    OnHudSubjectLobbiesClicked,
+                    () => { if (LeaderboardModal.Instance != null) LeaderboardModal.Instance.Show(); },
+                    () => { if (SettingsModal.Instance != null) SettingsModal.Instance.Show(); });
+                ConnectionStatusBadge.EnsureOnCanvas(canvas);
+                _onboardingModal = OnboardingModal.EnsureOnCanvas(canvas);
                 _authGateModal = AuthGateModal.EnsureOnCanvas(canvas, OnAuthenticatedSessionReady);
                 _networkGateModal = NetworkGateModal.EnsureOnCanvas(canvas, OnRetryOnlineConnection, EnterOfflinePracticeModeFromGate);
                 _brandIntroModal = BrandIntroModal.EnsureOnCanvas(canvas);
@@ -331,6 +339,13 @@ namespace KnowledgeWarrior.Combat
 
             if (!onlineOk)
             {
+                string revokedMsg = AuthManager.Instance != null ? AuthManager.Instance.LastInactivityExpiryMessage : null;
+                if (AuthManager.Instance != null && !AuthManager.Instance.IsAuthenticated && !string.IsNullOrWhiteSpace(revokedMsg))
+                {
+                    if (_networkGateModal != null) _networkGateModal.Hide();
+                    if (_authGateModal != null) _authGateModal.Show(AuthGateModal.AuthPage.Login, revokedMsg);
+                    yield break;
+                }
                 if (_networkGateModal != null)
                 {
                     _networkGateModal.Show(onlineErr, isConnecting: false);
@@ -397,6 +412,10 @@ namespace KnowledgeWarrior.Combat
                 {
                     _biomeModal.Show(allowClose: true);
                 }
+                if (OnboardingModal.ShouldShowForCurrentWarrior())
+                {
+                    _onboardingModal?.Show();
+                }
             }
         }
 
@@ -432,6 +451,10 @@ namespace KnowledgeWarrior.Combat
             {
                 _biomeModal.Show(allowClose: true);
             }
+            if (OnboardingModal.ShouldShowForCurrentWarrior())
+            {
+                _onboardingModal?.Show();
+            }
         }
 
         private void HandleAuthStateChanged()
@@ -448,6 +471,13 @@ namespace KnowledgeWarrior.Combat
                 SetGameplayActive(false);
                 if (_biomeModal != null) _biomeModal.Hide();
                 if (_subjectLobbyModal != null) _subjectLobbyModal.Hide();
+                if (_gameMechanicsModal != null) _gameMechanicsModal.Hide();
+                if (_onboardingModal != null) _onboardingModal.Hide();
+                if (_networkGateModal != null) _networkGateModal.Hide();
+                var leaderboardModal = FindAnyObjectByType<LeaderboardModal>();
+                if (leaderboardModal != null) leaderboardModal.Hide();
+                var settingsModal = FindAnyObjectByType<SettingsModal>();
+                if (settingsModal != null) settingsModal.Hide();
                 string expiryMsg = AuthManager.Instance.LastInactivityExpiryMessage;
                 _authGateModal.Show(
                     !string.IsNullOrWhiteSpace(expiryMsg) ? AuthGateModal.AuthPage.Login : AuthGateModal.AuthPage.Register,
@@ -804,6 +834,7 @@ namespace KnowledgeWarrior.Combat
 
             ui.SetTurn(_turn);
             ui.ShowQuestion(_currentQuestion);
+            ui.TriggerTurnBanner(_turn);
             State = BattleState.AwaitingAnswer;
             SaveActiveBattleCheckpoint();
         }
@@ -849,7 +880,7 @@ namespace KnowledgeWarrior.Combat
             ui.ShowResult(
                 "SUBJECT POOL COMPLETED",
                 $"You have answered every available unique {tierName} Tier question for {effectiveSubject}.\n" +
-                "Questions never repeat once shown, and each subject uses only its own curriculum pool.\n" +
+                "Questions never repeat once shown, and each subject uses only its own question pool.\n" +
                 "Return to the Subject Lobby or try another subject category while new questions are added.",
                 "Open Subject Lobby",
                 victoryColor);
@@ -879,6 +910,8 @@ namespace KnowledgeWarrior.Combat
             });
 
             ui.RevealAnswer(selectedIndex, q.correctIndex);
+            if (correct) HapticFeedbackManager.PlayCorrectAnswer();
+            else HapticFeedbackManager.PlayWrongAnswer();
 
             string headline;
             if (correct)
@@ -1119,12 +1152,14 @@ namespace KnowledgeWarrior.Combat
             string syncError = null;
             int levelsGained = 0;
 
+            ui.SetContinueButtonBusy(true, "SAVING RESULT...");
             yield return syncManager.SubmitBattleResultOnlineRoutine(_uncommittedBattleResult, (ok, err, gained) =>
             {
                 syncedOk = ok;
                 syncError = err;
                 levelsGained = gained;
             });
+            ui.SetContinueButtonBusy(false);
 
             if (!syncedOk)
             {
@@ -1273,6 +1308,7 @@ namespace KnowledgeWarrior.Combat
             string reviveErr = null;
             int remainingCoins = ProgressManager.Current.coins;
 
+            ui.SetResultButtonBusy(true, "REVIVING...");
             yield return syncManager.SpendCoinsForReviveOnlineRoutine(
                 _selectedSubject,
                 _stageIndex,
@@ -1282,6 +1318,7 @@ namespace KnowledgeWarrior.Combat
                     reviveErr = err;
                     remainingCoins = remaining;
                 });
+            ui.SetResultButtonBusy(false);
 
             _isRevivingWithCoins = false;
 
@@ -1387,6 +1424,7 @@ namespace KnowledgeWarrior.Combat
                 sp.xp,
                 SubjectTierSystem.XpToNextSubjectLevel(sp.level),
                 _selectedSubject);
+            if (BottomNavBar.Instance != null) BottomNavBar.Instance.RefreshRank();
         }
     }
 }

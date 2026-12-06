@@ -9,7 +9,7 @@ using Random = System.Random;
 namespace KnowledgeWarrior.Data
 {
     /// <summary>
-    /// Online-only question bank manager that stores approved curriculum questions fetched live
+    /// Online-only question bank manager that stores approved subject questions fetched live
     /// from the Knowledge Warrior server, permanently excludes any question once it has appeared
     /// to the authenticated player, and locks each subject strictly to its own subject pool.
     /// </summary>

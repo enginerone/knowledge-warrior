@@ -17,6 +17,13 @@ namespace KnowledgeWarrior.Progress
         public static bool IsOfflinePracticeMode { get; private set; }
         public static event Action<bool> OnOfflinePracticeModeChanged;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            IsOfflinePracticeMode = false;
+            OnOfflinePracticeModeChanged = null;
+        }
+
         private static string CacheFilePath =>
             Path.Combine(Application.persistentDataPath, OfflineCacheFileName);
 

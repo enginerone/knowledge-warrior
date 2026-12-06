@@ -1,5 +1,5 @@
 const db = require('../db');
-const { generateSubjectCurriculumQuestions } = require('./geminiService');
+const { generateSubjectQuestions } = require('./geminiService');
 const { isDuplicateQuestion } = require('./questionDeduplicator');
 
 const MIN_UNSEEN_THRESHOLD = 10;
@@ -75,7 +75,7 @@ async function replenishSubjectTierQuestions(subject, difficulty, batchSize = RE
     );
     const existingTexts = existingRes.rows.map((r) => r.question_text);
 
-    const generated = await generateSubjectCurriculumQuestions({
+    const generated = await generateSubjectQuestions({
       subject: biome.name,
       topic: targetTopic.name,
       difficulty: cleanDifficulty,

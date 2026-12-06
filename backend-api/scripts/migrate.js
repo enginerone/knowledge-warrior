@@ -79,6 +79,7 @@ async function runMigrations() {
         reset_otp_expires_at TIMESTAMPTZ,
         reset_otp_attempts SMALLINT DEFAULT 0,
         reset_otp_requested_at TIMESTAMPTZ,
+        active_session_token VARCHAR(128),
         created_at TIMESTAMPTZ DEFAULT NOW(),
         last_synced_at TIMESTAMPTZ DEFAULT NOW()
       );
@@ -92,6 +93,7 @@ async function runMigrations() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS battles_lost INT DEFAULT 0;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INT DEFAULT 0;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ DEFAULT NOW();
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS active_session_token VARCHAR(128);
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email)) WHERE email IS NOT NULL;
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_gmail_canonical
@@ -166,6 +168,24 @@ async function runMigrations() {
       ALTER TABLE user_subject_progress DROP COLUMN IF EXISTS pvp_losses;
       DROP TABLE IF EXISTS pvp_matches CASCADE;
       CREATE INDEX IF NOT EXISTS idx_user_subject_level ON user_subject_progress(LOWER(subject), subject_level);
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS battle_logs (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        subject VARCHAR(100) NOT NULL,
+        stage_index SMALLINT DEFAULT 0,
+        is_boss BOOLEAN DEFAULT FALSE,
+        victory BOOLEAN NOT NULL DEFAULT FALSE,
+        xp_gained INT NOT NULL DEFAULT 0,
+        coins_earned INT NOT NULL DEFAULT 0,
+        correct_answers INT NOT NULL DEFAULT 0,
+        total_answers INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_battle_logs_user_created ON battle_logs(user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_battle_logs_created ON battle_logs(created_at DESC);
     `);
 
     await client.query('COMMIT');

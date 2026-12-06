@@ -27,6 +27,7 @@ namespace KnowledgeWarrior.Progress
             SyncManager.IsLocalDevelopmentEnvironment ? "kw_local_last_active_utc" : "kw_cloud_last_active_utc";
 
         public const double InactivityTimeoutSeconds = 3600.0;
+        public const float ActiveSessionCheckIntervalSeconds = 15f;
 
         public static AuthManager Instance { get; private set; }
 
@@ -46,6 +47,8 @@ namespace KnowledgeWarrior.Progress
         private Coroutine _usernameCheckCoroutine;
         private Coroutine _emailCheckCoroutine;
         private float _nextInactivityCheckTime;
+        private float _nextSessionCheckTime;
+        private bool _sessionCheckInFlight;
 
         private string ApiBaseUrl =>
             SyncManager.Instance != null
@@ -271,16 +274,27 @@ namespace KnowledgeWarrior.Progress
                 RecordUserActivity();
             }
             _nextInactivityCheckTime = Time.unscaledTime + 10f;
+            _nextSessionCheckTime = Time.unscaledTime + ActiveSessionCheckIntervalSeconds;
+            _sessionCheckInFlight = false;
         }
 
         private void Update()
         {
-            if (Time.unscaledTime < _nextInactivityCheckTime) return;
-            _nextInactivityCheckTime = Time.unscaledTime + 10f;
-
-            if (IsAuthenticated && !OfflinePracticeManager.IsOfflinePracticeMode && HasSessionExpiredByInactivity())
+            if (Time.unscaledTime >= _nextInactivityCheckTime)
             {
-                ExpireSessionDueToInactivity();
+                _nextInactivityCheckTime = Time.unscaledTime + 10f;
+
+                if (IsAuthenticated && !OfflinePracticeManager.IsOfflinePracticeMode && HasSessionExpiredByInactivity())
+                {
+                    ExpireSessionDueToInactivity();
+                    return;
+                }
+            }
+
+            if (Time.unscaledTime >= _nextSessionCheckTime)
+            {
+                _nextSessionCheckTime = Time.unscaledTime + ActiveSessionCheckIntervalSeconds;
+                TriggerActiveSessionHeartbeatCheck();
             }
         }
 
@@ -298,6 +312,7 @@ namespace KnowledgeWarrior.Progress
             else
             {
                 RecordUserActivity();
+                TriggerActiveSessionHeartbeatCheck();
             }
         }
 
@@ -311,6 +326,10 @@ namespace KnowledgeWarrior.Progress
             else if (!OfflinePracticeManager.IsOfflinePracticeMode && HasSessionExpiredByInactivity())
             {
                 ExpireSessionDueToInactivity();
+            }
+            else if (hasFocus)
+            {
+                TriggerActiveSessionHeartbeatCheck();
             }
         }
 
@@ -343,13 +362,94 @@ namespace KnowledgeWarrior.Progress
 
         public void ExpireSessionDueToInactivity()
         {
-            LastInactivityExpiryMessage = "Your session expired after 1 hour of inactivity. Please log in again.";
+            HandleSessionInvalidated("Your session expired after 1 hour of inactivity. Please log in again.");
+        }
+
+        public void HandleSessionInvalidated(string reasonMessage)
+        {
+            if (!IsAuthenticated) return;
+            LastInactivityExpiryMessage = string.IsNullOrWhiteSpace(reasonMessage)
+                ? "You were signed out because this account was logged in on another device. Please sign in again."
+                : reasonMessage;
             ClearStoredCredentials();
             SubjectCheckpointManager.ClearInMemoryForLogout();
             ProgressManager.ResetSessionState();
-            FindAnyObjectByType<QuestionManager>()?.ResetSeenQuestionsForLogout();
-            Audio.BattleAudioManager.Instance?.StopMusic();
+            var qm = FindAnyObjectByType<QuestionManager>();
+            if (qm != null) qm.ResetSeenQuestionsForLogout();
+            if (Audio.BattleAudioManager.Instance != null) Audio.BattleAudioManager.Instance.StopMusic();
             OnAuthStateChanged?.Invoke();
+        }
+
+        public static bool IsSessionRevokedResponse(long responseCode, string responseText, out string errorMessage)
+        {
+            errorMessage = null;
+            string serverCode = null;
+            string serverError = null;
+            if (!string.IsNullOrWhiteSpace(responseText))
+            {
+                try
+                {
+                    var dto = JsonUtility.FromJson<ErrorResponseDto>(responseText);
+                    serverCode = dto != null ? dto.code : null;
+                    serverError = dto != null ? dto.error : null;
+                }
+                catch
+                {
+                    // Ignore parse fallback on non-JSON responses.
+                }
+            }
+
+            bool isRevokedCode =
+                string.Equals(serverCode, "SESSION_REPLACED", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(serverCode, "SESSION_INVALID", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(serverCode, "SESSION_INACTIVE_EXPIRED", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(serverCode, "ACCOUNT_BANNED", StringComparison.OrdinalIgnoreCase);
+
+            if (responseCode == 401 || isRevokedCode)
+            {
+                errorMessage = !string.IsNullOrWhiteSpace(serverError)
+                    ? serverError
+                    : "You were signed out because this account was logged in on another device. Please sign in again.";
+                return true;
+            }
+
+            return false;
+        }
+
+        private void TriggerActiveSessionHeartbeatCheck()
+        {
+            if (!IsAuthenticated || OfflinePracticeManager.IsOfflinePracticeMode || IsBusy || _sessionCheckInFlight)
+            {
+                return;
+            }
+            if (SyncManager.Instance == null || !SyncManager.Instance.IsOnline)
+            {
+                return;
+            }
+            StartCoroutine(VerifyActiveSessionHeartbeatRoutine());
+        }
+
+        private IEnumerator VerifyActiveSessionHeartbeatRoutine()
+        {
+            string token = Token;
+            if (string.IsNullOrWhiteSpace(token)) yield break;
+
+            _sessionCheckInFlight = true;
+            using (var req = UnityWebRequest.Get($"{ApiBaseUrl}/auth/me"))
+            {
+                req.timeout = 10;
+                req.SetRequestHeader("Authorization", $"Bearer {token}");
+                yield return req.SendWebRequest();
+
+                if (req.result != UnityWebRequest.Result.ConnectionError &&
+                    req.result != UnityWebRequest.Result.DataProcessingError &&
+                    req.result != UnityWebRequest.Result.Success &&
+                    IsSessionRevokedResponse(req.responseCode, req.downloadHandler != null ? req.downloadHandler.text : null, out string reason))
+                {
+                    HandleSessionInvalidated(reason);
+                }
+            }
+            _sessionCheckInFlight = false;
         }
 
         public void ClearInactivityExpiryMessage()
@@ -510,13 +610,33 @@ namespace KnowledgeWarrior.Progress
 
         public void Logout()
         {
+            string currentToken = Token;
             LastInactivityExpiryMessage = null;
             ClearStoredCredentials();
             SubjectCheckpointManager.ClearInMemoryForLogout();
             ProgressManager.ResetSessionState();
-            FindAnyObjectByType<QuestionManager>()?.ResetSeenQuestionsForLogout();
-            Audio.BattleAudioManager.Instance?.StopMusic();
+            var qm = FindAnyObjectByType<QuestionManager>();
+            if (qm != null) qm.ResetSeenQuestionsForLogout();
+            if (Audio.BattleAudioManager.Instance != null) Audio.BattleAudioManager.Instance.StopMusic();
             OnAuthStateChanged?.Invoke();
+
+            if (!string.IsNullOrWhiteSpace(currentToken) &&
+                SyncManager.Instance != null &&
+                SyncManager.Instance.IsOnline)
+            {
+                StartCoroutine(LogoutServerRoutine(currentToken));
+            }
+        }
+
+        private IEnumerator LogoutServerRoutine(string bearerToken)
+        {
+            if (string.IsNullOrWhiteSpace(bearerToken)) yield break;
+            var req = BuildJsonPost($"{ApiBaseUrl}/auth/logout", "{}");
+            req.SetRequestHeader("Authorization", $"Bearer {bearerToken}");
+            using (req)
+            {
+                yield return req.SendWebRequest();
+            }
         }
 
         /// <summary>
@@ -626,7 +746,14 @@ namespace KnowledgeWarrior.Progress
 
             if (req.result != UnityWebRequest.Result.Success || string.IsNullOrWhiteSpace(req.downloadHandler?.text))
             {
-                string err = TryExtractErrorMessage(req.downloadHandler?.text) ?? $"Failed to load subject progress ({req.responseCode}).";
+                string responseBody = req.downloadHandler != null ? req.downloadHandler.text : null;
+                if (IsSessionRevokedResponse(req.responseCode, responseBody, out string revokedReason))
+                {
+                    HandleSessionInvalidated(revokedReason);
+                    onComplete?.Invoke(false, revokedReason);
+                    yield break;
+                }
+                string err = TryExtractErrorMessage(responseBody) ?? $"Failed to load subject progress ({req.responseCode}).";
                 onComplete?.Invoke(false, err);
                 yield break;
             }
@@ -1025,6 +1152,7 @@ namespace KnowledgeWarrior.Progress
         private class ErrorResponseDto
         {
             public string error;
+            public string code;
         }
     }
 }
