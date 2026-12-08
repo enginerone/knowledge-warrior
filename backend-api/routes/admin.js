@@ -8,6 +8,7 @@ const {
   isDuplicateQuestion,
   filterUniqueQuestions,
 } = require('../services/questionDeduplicator');
+const { normalizeOptionText } = require('../services/questionValidator');
 const { ensureSessionColumn } = require('../services/sessionService');
 
 const router = express.Router();
@@ -22,7 +23,7 @@ async function ensureUserBanColumns() {
   userBanColumnsEnsured = true;
 }
 
-// Configure multer for memory storage (max 10MB PDF)
+//  memory storage (max 10MB PDF)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
@@ -359,11 +360,39 @@ router.put('/approve-question/:id', async (req, res, next) => {
     }
 
     const current = existing.rows[0];
-    const newText = (questionText || current.question_text).trim();
-    const newOptions = options ? JSON.stringify(options) : current.options;
-    const newCorrectIdx = correctIndex !== undefined ? correctIndex : current.correct_index;
-    const newExpl = explanation !== undefined ? explanation : current.explanation;
-    const newDiff = difficulty || current.difficulty;
+    const newText = (questionText !== undefined ? String(questionText) : current.question_text).trim();
+    if (newText.length < 5) {
+      return res.status(400).json({ error: 'Question text must not be empty.' });
+    }
+
+    let resolvedOptions;
+    if (options !== undefined) {
+      if (!Array.isArray(options) || options.length !== 4) {
+        return res.status(400).json({ error: 'Exactly 4 answer options are required.' });
+      }
+      resolvedOptions = options.map((opt) => normalizeOptionText(opt));
+      if (resolvedOptions.some((opt) => opt.length === 0)) {
+        return res.status(400).json({ error: 'All 4 answer options must be non-empty.' });
+      }
+      const uniqueSet = new Set(resolvedOptions.map((opt) => opt.toLowerCase()));
+      if (uniqueSet.size !== 4) {
+        return res.status(400).json({ error: 'All 4 answer options must be distinct.' });
+      }
+    } else {
+      resolvedOptions = Array.isArray(current.options) ? current.options : [];
+    }
+
+    const newOptions = JSON.stringify(resolvedOptions);
+    const newCorrectIdx = correctIndex !== undefined ? Number(correctIndex) : current.correct_index;
+    if (!Number.isInteger(newCorrectIdx) || newCorrectIdx < 0 || newCorrectIdx > 3) {
+      return res.status(400).json({ error: 'correctIndex must be an integer between 0 and 3.' });
+    }
+
+    const newExpl = explanation !== undefined ? String(explanation).trim() : current.explanation;
+    const newDiff = difficulty !== undefined ? Number(difficulty) : current.difficulty;
+    if (!Number.isInteger(newDiff) || newDiff < 1 || newDiff > 4) {
+      return res.status(400).json({ error: 'difficulty must be an integer between 1 and 4.' });
+    }
     const newXp = newDiff * 20;
 
     // Prevent duplicate questions from entering the APPROVED pool

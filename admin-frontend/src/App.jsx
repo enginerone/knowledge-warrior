@@ -51,13 +51,13 @@ export default function App() {
     mainContentRef.current?.scrollTo({ top: 0 });
   }, [activeTab]);
 
-  // Show transient banner notification
+  
   const notify = (msg, type = 'success') => {
     setNotification({ msg, type });
     setTimeout(() => setNotification(null), 4500);
   };
 
-  // Initial load
+  
   const loadInitialData = async () => {
     try {
       const biomesData = await api.getBiomes().catch(() => ({ biomes: [] }));
@@ -311,7 +311,7 @@ export default function App() {
     }
   };
 
-  // 1. Initial Authentication Check State (prevents layout flash)
+  
   if (!authChecked) {
     return (
       <div
@@ -343,12 +343,12 @@ export default function App() {
     );
   }
 
-  // 2. Full-Screen Login Wall for Unauthenticated Guests
+  
   if (!user) {
     return <LoginPage onLoginSuccess={handleLogin} sessionNotice={loginNotice} />;
   }
 
-  // 3. Authenticated Admin Dashboard Layout (Full Viewport Space Maximized)
+  
   return (
     <div
       style={{
@@ -360,7 +360,7 @@ export default function App() {
         backgroundColor: 'var(--bg-primary)',
       }}
     >
-      {/* Toast Notification */}
+      
       {notification && (
         <div
           style={{
@@ -383,7 +383,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Sign Out Confirmation Modal */}
+      
       {showLogoutConfirm && (
         <div
           role="dialog"
@@ -481,18 +481,18 @@ export default function App() {
         </div>
       )}
 
-      {/* Header */}
+      
       <Header user={user} onLogout={handleRequestLogout} />
 
       <div style={{ display: 'flex', flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-        {/* Navigation Sidebar */}
+        
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           pendingCount={pendingQuestions.length}
         />
 
-        {/* Main Content Area — Full Width Maximized */}
+        
         <main
           ref={mainContentRef}
           style={{

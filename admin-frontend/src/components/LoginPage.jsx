@@ -43,7 +43,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
         <ThemeSwitch />
       </div>
 
-      {/* Brand Card */}
+      
       <div style={{
         width: '100%',
         maxWidth: '440px',
@@ -55,7 +55,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
         backdropFilter: 'blur(16px)',
         animation: 'fadeIn 0.3s ease-out',
       }}>
-        {/* Header Icon & Title */}
+        
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <img
             src={brandLogo}
@@ -90,7 +90,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
           </p>
         </div>
 
-        {/* Security Notice */}
+        
         <div style={{
           backgroundColor: 'rgba(59, 130, 246, 0.06)',
           border: '1px solid rgba(59, 130, 246, 0.2)',
@@ -107,7 +107,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
           <span>Developer-only console. Player registration & login take place inside the Unity game client.</span>
         </div>
 
-        {/* Session Notice */}
+        
         {sessionNotice && !error && (
           <div style={{
             padding: '12px 14px',
@@ -123,7 +123,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
           </div>
         )}
 
-        {/* Error message */}
+        
         {error && (
           <div style={{
             padding: '12px 14px',
@@ -142,7 +142,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
           </div>
         )}
 
-        {/* Admin Login Form */}
+        
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div>
             <label style={{
@@ -209,7 +209,7 @@ export default function LoginPage({ onLoginSuccess, sessionNotice = '' }) {
             />
           </div>
 
-          {/* Sign In Button */}
+          
           <button
             type="submit"
             disabled={loading}

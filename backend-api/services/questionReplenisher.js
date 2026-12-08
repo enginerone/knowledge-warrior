@@ -1,6 +1,7 @@
 const db = require('../db');
 const { generateSubjectQuestions } = require('./geminiService');
 const { isDuplicateQuestion } = require('./questionDeduplicator');
+const { resolveAndValidateQuestion } = require('./questionValidator');
 
 const MIN_UNSEEN_THRESHOLD = 10;
 const REPLENISH_BATCH_SIZE = 8;
@@ -85,10 +86,15 @@ async function replenishSubjectTierQuestions(subject, difficulty, batchSize = RE
 
     let inserted = 0;
     for (const item of generated) {
-      if (isDuplicateQuestion(item.questionText, existingTexts, 0.82)) {
+      const checked = resolveAndValidateQuestion(item);
+      if (!checked.valid) {
+        console.warn(`[QuestionReplenisher] Skipped invalid generated question (${checked.reason}).`);
         continue;
       }
-      existingTexts.push(item.questionText);
+      if (isDuplicateQuestion(checked.questionText, existingTexts, 0.82)) {
+        continue;
+      }
+      existingTexts.push(checked.questionText);
 
       await db.query(
         `INSERT INTO questions (
@@ -98,10 +104,10 @@ async function replenishSubjectTierQuestions(subject, difficulty, batchSize = RE
         [
           targetTopic.id,
           item.questionType || 'multiple_choice',
-          item.questionText,
-          JSON.stringify(item.options),
-          item.correctIndex,
-          item.explanation || '',
+          checked.questionText,
+          JSON.stringify(checked.options),
+          checked.correctIndex,
+          checked.explanation || '',
           cleanDifficulty,
           cleanDifficulty * 20,
         ]

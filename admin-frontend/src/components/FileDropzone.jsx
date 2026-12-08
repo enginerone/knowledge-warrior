@@ -20,7 +20,7 @@ export default function FileDropzone({
 
   const fileInputRef = useRef(null);
 
-  // Flatten topics for selection dropdown
+ 
   const allTopics = (biomes || []).flatMap((b) =>
     (b.topics || []).map((t) => ({ ...t, biomeName: b.name }))
   );
@@ -113,7 +113,7 @@ export default function FileDropzone({
           alignItems: 'start',
         }}
       >
-        {/* Left Column: Lesson PDF Upload Controls */}
+        
         <div
           style={{
             backgroundColor: 'var(--bg-surface)',
@@ -174,7 +174,7 @@ export default function FileDropzone({
           )}
 
           <form onSubmit={handleSubmit}>
-            {/* Dropzone */}
+            
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -233,7 +233,7 @@ export default function FileDropzone({
               )}
             </div>
 
-            {/* Config options */}
+            
             <div
               style={{
                 display: 'grid',
@@ -346,7 +346,7 @@ export default function FileDropzone({
               </div>
             </div>
 
-            {/* Submit & Progress */}
+            
             {uploading ? (
               <div
                 style={{
@@ -403,7 +403,7 @@ export default function FileDropzone({
           </form>
         </div>
 
-        {/* Right Column: Deduplication Safeguards & Pipeline Status */}
+        {/* Deduplication Safeguards & Pipeline Status */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div
             style={{
