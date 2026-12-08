@@ -109,6 +109,9 @@ unity-client/Assets/Plugins/Editor/JetBrains*
 unity-client/Assets/AddressableAssetsData/*/*.bin*
 unity-client/Assets/StreamingAssets/aa.meta
 
+# Raw and Intermediate Fighter Pose Source Artwork (Final Sprites Live in Assets/Resources/FighterPoses)
+unity-client/game-poses/
+
 # Auto-Generated IDE and C# Solution Files
 .vs/
 unity-client/.vs/

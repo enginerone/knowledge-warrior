@@ -101,7 +101,7 @@ export default function RegisteredUsersView({ onNotify, onUsersChanged }) {
 
   return (
     <div>
-      {/* Header & Refresh */}
+      
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '14px' }}>
         <div>
           <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)' }}>

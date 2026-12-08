@@ -51,7 +51,7 @@ export default function DashboardOverview({ stats, onNavigate }) {
         </p>
       </div>
 
-      {/* Metric Cards Grid */}
+      
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',

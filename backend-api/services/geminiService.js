@@ -1,5 +1,6 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { filterUniqueQuestions } = require('./questionDeduplicator');
+const { resolveAndValidateQuestion } = require('./questionValidator');
 
 const DEFAULT_FALLBACK_MODELS = [
   'gemini-3.5-flash-lite',
@@ -24,9 +25,9 @@ function getCandidateModels() {
   return [configured, ...DEFAULT_FALLBACK_MODELS.filter((m) => m !== configured)];
 }
 
-/**
- * Shuffles an array and returns a new array with the updated correct index.
- */
+
+ //Shuffles an array and returns a new array with the updated correct index.
+ 
 function shuffleOptions(options, originalCorrectIndex) {
   const correctOptionText = options[originalCorrectIndex];
   const items = [...options];
@@ -47,13 +48,7 @@ function shuffleOptions(options, originalCorrectIndex) {
  * Validates a single question object against the ingestion schema.
  */
 function validateQuestion(q) {
-  if (!q || typeof q !== 'object') return false;
-  if (typeof q.questionText !== 'string' || q.questionText.trim().length < 10) return false;
-  if (!Array.isArray(q.options) || q.options.length !== 4) return false;
-  if (q.options.some((opt) => typeof opt !== 'string' || opt.trim().length === 0)) return false;
-  if (typeof q.correctIndex !== 'number' || q.correctIndex < 0 || q.correctIndex > 3) return false;
-
-  return true;
+  return resolveAndValidateQuestion(q).valid;
 }
 
 /**
@@ -78,14 +73,15 @@ function parseAndSanitizeQuestions(responseText, defaultDifficulty, existingQues
 
   const sanitized = [];
   for (const item of parsed) {
-    if (!validateQuestion(item)) {
-      console.warn('⚠️ Discarded malformed question from LLM output:', item);
+    const checked = resolveAndValidateQuestion(item);
+    if (!checked.valid) {
+      console.warn(`⚠️ Discarded invalid question from LLM output (${checked.reason}):`, item);
       continue;
     }
 
     const { options: shuffledOpts, correctIndex: shuffledIdx } = shuffleOptions(
-      item.options,
-      item.correctIndex
+      checked.options,
+      checked.correctIndex
     );
 
     const resolvedDifficulty = item.difficulty || defaultDifficulty;
@@ -95,10 +91,10 @@ function parseAndSanitizeQuestions(responseText, defaultDifficulty, existingQues
 
     sanitized.push({
       questionType: resolvedType,
-      questionText: item.questionText.trim(),
+      questionText: checked.questionText,
       options: shuffledOpts,
       correctIndex: shuffledIdx,
-      explanation: item.explanation ? item.explanation.trim() : '',
+      explanation: checked.explanation,
       difficulty: resolvedDifficulty,
       xpReward: resolvedDifficulty * 20,
     });
@@ -170,17 +166,19 @@ Guidelines:
 2. Every generated question must cover a unique sub-concept from the excerpt and must NOT repeat or closely paraphrase any other question in this batch or in the Existing Questions list.
 3. Exactly 4 distinct options per question.
 4. Distractors must represent common student misconceptions such as off-by-one errors or confusing average-case with worst-case complexity.
-5. Provide a clear, educational explanation (max 2 sentences) for why the correct option is right.
-6. Difficulty should be set to ${difficulty} (1 = Beginner Levels 1-15, 2 = Intermediate Levels 16-30, 3 = Advanced Levels 31-60, 4 = Expert Levels 61-100).
-7. xpReward should be ${difficulty * 20}.
-8. Return ONLY a valid JSON array conforming to this schema without Markdown fences:
+5. Set "correctAnswer" to the exact verbatim string of the right option from "options", and set "correctIndex" using 0-based indexing (0 = first option, 1 = second option, 2 = third option, 3 = fourth option) matching the exact position of "correctAnswer" in "options".
+6. Provide a clear, educational explanation (max 2 sentences) explaining why "correctAnswer" is right.
+7. Difficulty should be set to ${difficulty} (1 = Beginner Levels 1-15, 2 = Intermediate Levels 16-30, 3 = Advanced Levels 31-60, 4 = Expert Levels 61-100).
+8. xpReward should be ${difficulty * 20}.
+9. Return ONLY a valid JSON array conforming to this schema without Markdown fences:
 
 [
   {
     "questionText": "Question text here?",
     "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correctAnswer": "Option A",
     "correctIndex": 0,
-    "explanation": "Clear explanation of the correct answer.",
+    "explanation": "Clear explanation of why Option A is correct.",
     "difficulty": ${difficulty},
     "xpReward": ${difficulty * 20}
   }
@@ -255,18 +253,20 @@ Generate ${count} completely unique, strictly subject-specific combat questions 
 Strict Requirements:
 1. Every question MUST belong strictly to "${subject}" and match ${tierDescription}. Never include questions from unrelated subjects.
 2. Mix questionType values across: "multiple_choice", "true_false", "fill_blank", "ordering", and "spot_bug".
-3. Every question MUST have exactly 4 distinct non-empty string options in "options" and a valid "correctIndex" (0 to 3).
-4. Never repeat or closely paraphrase any question in this batch or in the Existing Questions list below.
-5. Provide a clear, accurate 1-2 sentence "explanation" for every question.
-6. Return ONLY a valid JSON array matching this schema with no Markdown fences:
+3. Every question MUST have exactly 4 distinct non-empty string options in "options".
+4. Set "correctAnswer" to the exact verbatim string of the right option from "options", and set "correctIndex" using 0-based indexing (0 = first option, 1 = second option, 2 = third option, 3 = fourth option) matching the exact position of "correctAnswer" in "options".
+5. Never repeat or closely paraphrase any question in this batch or in the Existing Questions list below.
+6. Provide a clear, accurate 1-2 sentence "explanation" explaining why "correctAnswer" is right.
+7. Return ONLY a valid JSON array matching this schema with no Markdown fences:
 
 [
   {
     "questionType": "multiple_choice",
     "questionText": "Question prompt strictly about ${subject}?",
     "options": ["Choice A", "Choice B", "Choice C", "Choice D"],
+    "correctAnswer": "Choice A",
     "correctIndex": 0,
-    "explanation": "Concise technical explanation.",
+    "explanation": "Concise technical explanation of why Choice A is correct.",
     "difficulty": ${difficulty},
     "xpReward": ${difficulty * 20}
   }
