@@ -94,6 +94,8 @@ async function runMigrations() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INT DEFAULT 0;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ DEFAULT NOW();
       ALTER TABLE users ADD COLUMN IF NOT EXISTS active_session_token VARCHAR(128);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily_reward_date DATE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_reward_streak INT DEFAULT 0;
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username));
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email)) WHERE email IS NOT NULL;
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_gmail_canonical

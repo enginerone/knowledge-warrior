@@ -79,21 +79,20 @@ function parseAndSanitizeQuestions(responseText, defaultDifficulty, existingQues
       continue;
     }
 
-    const { options: shuffledOpts, correctIndex: shuffledIdx } = shuffleOptions(
-      checked.options,
-      checked.correctIndex
-    );
-
     const resolvedDifficulty = item.difficulty || defaultDifficulty;
     const validTypes = ['multiple_choice', 'true_false', 'fill_blank', 'ordering', 'spot_bug'];
     const rawType = typeof item.questionType === 'string' ? item.questionType.trim().toLowerCase() : 'multiple_choice';
     const resolvedType = validTypes.includes(rawType) ? rawType : 'multiple_choice';
 
+    const finalChoiceSet = resolvedType === 'true_false'
+      ? { options: ['True', 'False'], correctIndex: checked.correctIndex === 1 ? 1 : 0 }
+      : shuffleOptions(checked.options, checked.correctIndex);
+
     sanitized.push({
       questionType: resolvedType,
       questionText: checked.questionText,
-      options: shuffledOpts,
-      correctIndex: shuffledIdx,
+      options: finalChoiceSet.options,
+      correctIndex: finalChoiceSet.correctIndex,
       explanation: checked.explanation,
       difficulty: resolvedDifficulty,
       xpReward: resolvedDifficulty * 20,
@@ -253,7 +252,7 @@ Generate ${count} completely unique, strictly subject-specific combat questions 
 Strict Requirements:
 1. Every question MUST belong strictly to "${subject}" and match ${tierDescription}. Never include questions from unrelated subjects.
 2. Mix questionType values across: "multiple_choice", "true_false", "fill_blank", "ordering", and "spot_bug".
-3. Every question MUST have exactly 4 distinct non-empty string options in "options".
+3. For "true_false" questions, set "options" to exactly ["True", "False"] and set "correctIndex" to 0 (True) or 1 (False). For all other question types, include exactly 4 distinct non-empty string options in "options".
 4. Set "correctAnswer" to the exact verbatim string of the right option from "options", and set "correctIndex" using 0-based indexing (0 = first option, 1 = second option, 2 = third option, 3 = fourth option) matching the exact position of "correctAnswer" in "options".
 5. Never repeat or closely paraphrase any question in this batch or in the Existing Questions list below.
 6. Provide a clear, accurate 1-2 sentence "explanation" explaining why "correctAnswer" is right.
