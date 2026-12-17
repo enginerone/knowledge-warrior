@@ -8,10 +8,12 @@ const {
   MAX_BATTLE_XP_AWARD,
   STAGE_WIN_COIN_REWARD,
   BOSS_WIN_COIN_REWARD,
+  DAILY_REWARD_COINS,
   xpToNextSubjectLevel,
   getBadgeTierForLevel,
   getReviveCoinCostForLevel,
   getStageWinCoinReward,
+  getSideQuestWinCoinReward,
   calculateGlobalLevel,
   applySequentialSubjectXp,
   buildDefaultSubjectRow,
@@ -81,6 +83,40 @@ async function fetchUserSummaryAndRank(client, userId) {
   };
 }
 
+async function fetchDailyRewardState(client, userId) {
+  const res = await client.query(
+    `SELECT TO_CHAR(last_daily_reward_date, 'YYYY-MM-DD') AS "lastClaimedDate",
+            COALESCE(daily_reward_streak, 0)::int AS streak,
+            TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS "serverToday",
+            (last_daily_reward_date IS NULL OR last_daily_reward_date < CURRENT_DATE) AS "canClaim",
+            (last_daily_reward_date = CURRENT_DATE - INTERVAL '1 day') AS "isConsecutive"
+     FROM users
+     WHERE id = $1`,
+    [userId]
+  );
+
+  if (res.rows.length === 0) {
+    return {
+      canClaim: false,
+      rewardCoins: DAILY_REWARD_COINS,
+      streak: 0,
+      lastClaimedDate: '',
+      isConsecutive: false,
+      serverToday: '',
+    };
+  }
+
+  const row = res.rows[0];
+  return {
+    canClaim: Boolean(row.canClaim),
+    rewardCoins: DAILY_REWARD_COINS,
+    streak: Math.max(0, parseInt(row.streak, 10) || 0),
+    lastClaimedDate: row.lastClaimedDate || '',
+    isConsecutive: Boolean(row.isConsecutive),
+    serverToday: row.serverToday || '',
+  };
+}
+
 // GET /api/v1/sync/subject-progress
 router.get('/subject-progress', authenticateToken, async (req, res, next) => {
   const client = await db.pool.connect();
@@ -127,6 +163,8 @@ router.get('/subject-progress', authenticateToken, async (req, res, next) => {
       [req.user.id]
     );
 
+    const dailyReward = await fetchDailyRewardState(client, req.user.id);
+
     await client.query('COMMIT');
 
     const subjects = result.rows.map((row) => {
@@ -149,6 +187,12 @@ router.get('/subject-progress', authenticateToken, async (req, res, next) => {
 
     res.json({
       player: summary,
+      dailyReward: {
+        canClaim: dailyReward.canClaim,
+        rewardCoins: dailyReward.rewardCoins,
+        streak: dailyReward.streak,
+        lastClaimedDate: dailyReward.lastClaimedDate,
+      },
       seenQuestionIds: seenRes.rows.map((r) => r.id),
       subjects,
     });
@@ -166,13 +210,18 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
   try {
     const subject = String(req.body.subject || 'Programming').trim() || 'Programming';
     const victory = Boolean(req.body.victory);
+    const isSideQuest = Boolean(req.body.isSideQuest);
     const stageIndex = Math.max(0, Math.min(3, parseInt(req.body.stageIndex, 10) || 0));
-    const isBoss = Boolean(req.body.isBoss) || stageIndex >= 3;
+    const isBoss = !isSideQuest && (Boolean(req.body.isBoss) || stageIndex >= 3);
     const clearCheckpoint = Boolean(req.body.clearCheckpoint);
     const totalAnswers = Math.max(0, Math.min(50, parseInt(req.body.totalAnswers, 10) || 0));
     const correctAnswers = Math.max(0, Math.min(totalAnswers, parseInt(req.body.correctAnswers, 10) || 0));
     const xpGained = Math.max(0, Math.min(MAX_BATTLE_XP_AWARD, parseInt(req.body.xpGained, 10) || 0));
-    const coinsEarned = victory ? getStageWinCoinReward(stageIndex, isBoss) : 0;
+    const coinsEarned = victory
+      ? (isSideQuest
+          ? getSideQuestWinCoinReward(correctAnswers, totalAnswers)
+          : getStageWinCoinReward(stageIndex, isBoss))
+      : 0;
     const answerLogs = Array.isArray(req.body.answerLogs) ? req.body.answerLogs : [];
 
     await client.query('BEGIN');
@@ -200,7 +249,13 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
     await ensureUserDefaultSubjects(client, req.user.id);
 
     const subjRes = await client.query(
-      `SELECT subject_level, COALESCE(subject_xp, 0)::int AS subject_xp, COALESCE(subject_points, 0)::int AS subject_points
+      `SELECT subject_level,
+              COALESCE(subject_xp, 0)::int AS subject_xp,
+              COALESCE(subject_points, 0)::int AS subject_points,
+              COALESCE(saved_stage_index, 0)::int AS saved_stage_index,
+              COALESCE(saved_player_hp, 0)::int AS saved_player_hp,
+              COALESCE(saved_enemy_hp, 0)::int AS saved_enemy_hp,
+              COALESCE(has_active_checkpoint, false) AS has_active_checkpoint
        FROM user_subject_progress
        WHERE user_id = $1 AND LOWER(subject) = LOWER($2)
        FOR UPDATE`,
@@ -216,8 +271,15 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
     );
 
     let nextSavedStage = 0;
+    let nextSavedPlayerHp = 0;
+    let nextSavedEnemyHp = 0;
     let nextHasCheckpoint = false;
-    if (!clearCheckpoint) {
+    if (isSideQuest) {
+      nextSavedStage = Math.max(0, Math.min(3, existingSubj.saved_stage_index || 0));
+      nextSavedPlayerHp = Math.max(0, existingSubj.saved_player_hp || 0);
+      nextSavedEnemyHp = Math.max(0, existingSubj.saved_enemy_hp || 0);
+      nextHasCheckpoint = Boolean(existingSubj.has_active_checkpoint);
+    } else if (!clearCheckpoint) {
       if (victory && stageIndex < 3) {
         nextSavedStage = stageIndex + 1;
         nextHasCheckpoint = true;
@@ -232,7 +294,7 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
          user_id, subject, subject_level, subject_xp, subject_points, badge_tier,
          saved_stage_index, saved_player_hp, saved_enemy_hp, has_active_checkpoint, updated_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 0, $8, NOW())
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
        ON CONFLICT (user_id, subject)
        DO UPDATE SET
          subject_level = EXCLUDED.subject_level,
@@ -240,8 +302,8 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
          subject_points = EXCLUDED.subject_points,
          badge_tier = EXCLUDED.badge_tier,
          saved_stage_index = EXCLUDED.saved_stage_index,
-         saved_player_hp = 0,
-         saved_enemy_hp = 0,
+         saved_player_hp = EXCLUDED.saved_player_hp,
+         saved_enemy_hp = EXCLUDED.saved_enemy_hp,
          has_active_checkpoint = EXCLUDED.has_active_checkpoint,
          updated_at = NOW()`,
       [
@@ -252,6 +314,8 @@ router.post('/battle', authenticateToken, async (req, res, next) => {
         nextSubj.subjectPoints,
         nextSubj.badgeTier,
         nextSavedStage,
+        nextSavedPlayerHp,
+        nextSavedEnemyHp,
         nextHasCheckpoint,
       ]
     );
@@ -612,6 +676,92 @@ router.post('/checkpoint', authenticateToken, async (req, res, next) => {
       savedPlayerHp: hasActiveCheckpoint ? playerHp : 0,
       savedEnemyHp: hasActiveCheckpoint ? enemyHp : 0,
       hasActiveCheckpoint,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/v1/sync/daily-reward - Claims the daily +50 Coins reward once per calendar day
+router.post('/daily-reward', authenticateToken, async (req, res, next) => {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const userRes = await client.query(
+      `SELECT id,
+              COALESCE(is_banned, false) AS is_banned,
+              GREATEST(0, COALESCE(coins, 0))::int AS coins,
+              COALESCE(daily_reward_streak, 0)::int AS daily_reward_streak,
+              TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS server_today,
+              (last_daily_reward_date IS NULL OR last_daily_reward_date < CURRENT_DATE) AS can_claim,
+              (last_daily_reward_date = CURRENT_DATE - INTERVAL '1 day') AS is_consecutive
+       FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [req.user.id]
+    );
+
+    if (userRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Authenticated user account was not found.' });
+    }
+
+    const user = userRes.rows[0];
+    if (user.is_banned) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'This account has been disabled by an administrator.' });
+    }
+
+    if (!user.can_claim) {
+      const playerSummary = await fetchUserSummaryAndRank(client, req.user.id);
+      await client.query('COMMIT');
+      return res.json({
+        status: 'already_claimed',
+        claimed: false,
+        alreadyClaimed: true,
+        coinsEarned: 0,
+        player: playerSummary,
+        dailyReward: {
+          canClaim: false,
+          rewardCoins: DAILY_REWARD_COINS,
+          streak: user.daily_reward_streak,
+          lastClaimedDate: user.server_today,
+        },
+      });
+    }
+
+    const nextStreak = user.is_consecutive ? user.daily_reward_streak + 1 : 1;
+
+    await client.query(
+      `UPDATE users
+       SET coins = GREATEST(0, COALESCE(coins, 0)) + $1,
+           last_daily_reward_date = CURRENT_DATE,
+           daily_reward_streak = $2,
+           last_synced_at = NOW(),
+           last_active_at = NOW()
+       WHERE id = $3`,
+      [DAILY_REWARD_COINS, nextStreak, req.user.id]
+    );
+
+    const playerSummary = await fetchUserSummaryAndRank(client, req.user.id);
+    await client.query('COMMIT');
+
+    res.json({
+      status: 'success',
+      claimed: true,
+      alreadyClaimed: false,
+      coinsEarned: DAILY_REWARD_COINS,
+      player: playerSummary,
+      dailyReward: {
+        canClaim: false,
+        rewardCoins: DAILY_REWARD_COINS,
+        streak: nextStreak,
+        lastClaimedDate: user.server_today,
+      },
     });
   } catch (err) {
     await client.query('ROLLBACK');

@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const { authenticateToken, optionalToken } = require('../middleware/auth');
 const { normalizeQuestionText } = require('../services/questionDeduplicator');
+const { normalizeTrueFalseQuestion } = require('../services/questionValidator');
 const {
   countUnseenApprovedQuestions,
   replenishSubjectTierQuestions,
@@ -99,6 +100,11 @@ router.get('/', optionalToken, async (req, res, next) => {
         continue;
       }
       seenNormalized.add(norm);
+      if (String(row.questionType || '').trim().toLowerCase() === 'true_false') {
+        const tf = normalizeTrueFalseQuestion(row.choices, row.correctIndex);
+        row.choices = tf.options;
+        row.correctIndex = tf.correctIndex;
+      }
       questions.push(row);
     }
 

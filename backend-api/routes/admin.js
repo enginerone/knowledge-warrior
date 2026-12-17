@@ -69,7 +69,7 @@ router.get('/stats', async (req, res, next) => {
   }
 });
 
-// GET /api/v1/admin/users - Track all registered users in PostgreSQL
+
 router.get('/users', async (req, res, next) => {
   try {
     await ensureUserBanColumns();
@@ -110,7 +110,7 @@ router.get('/users', async (req, res, next) => {
   }
 });
 
-// PUT /api/v1/admin/users/:id/ban - Ban (disable) or unban (enable) a user account
+
 router.put('/users/:id/ban', async (req, res, next) => {
   try {
     await ensureUserBanColumns();
@@ -150,7 +150,7 @@ router.put('/users/:id/ban', async (req, res, next) => {
   }
 });
 
-// DELETE /api/v1/admin/users/:id - Permanently delete a user account and cascading logs
+
 router.delete('/users/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -177,7 +177,7 @@ router.delete('/users/:id', async (req, res, next) => {
   }
 });
 
-// GET /api/v1/admin/pending-questions - Questions awaiting review (automatically deduplicated)
+
 router.get('/pending-questions', async (req, res, next) => {
   try {
     const approvedRes = await db.query(
@@ -237,7 +237,7 @@ router.get('/pending-questions', async (req, res, next) => {
   }
 });
 
-// POST /api/v1/admin/upload-pdf - Upload PDF and trigger AI question generation
+
 router.post('/upload-pdf', upload.single('pdf'), async (req, res, next) => {
   if (!req.file) {
     return res.status(400).json({ error: 'Please upload a PDF file' });
@@ -365,18 +365,21 @@ router.put('/approve-question/:id', async (req, res, next) => {
       return res.status(400).json({ error: 'Question text must not be empty.' });
     }
 
+    const isTrueFalse = String(current.question_type || '').trim().toLowerCase() === 'true_false';
+    const expectedChoiceCount = isTrueFalse ? 2 : 4;
+
     let resolvedOptions;
     if (options !== undefined) {
-      if (!Array.isArray(options) || options.length !== 4) {
-        return res.status(400).json({ error: 'Exactly 4 answer options are required.' });
+      if (!Array.isArray(options) || options.length !== expectedChoiceCount) {
+        return res.status(400).json({ error: `Exactly ${expectedChoiceCount} answer options are required.` });
       }
       resolvedOptions = options.map((opt) => normalizeOptionText(opt));
       if (resolvedOptions.some((opt) => opt.length === 0)) {
-        return res.status(400).json({ error: 'All 4 answer options must be non-empty.' });
+        return res.status(400).json({ error: `All ${expectedChoiceCount} answer options must be non-empty.` });
       }
       const uniqueSet = new Set(resolvedOptions.map((opt) => opt.toLowerCase()));
-      if (uniqueSet.size !== 4) {
-        return res.status(400).json({ error: 'All 4 answer options must be distinct.' });
+      if (uniqueSet.size !== expectedChoiceCount) {
+        return res.status(400).json({ error: `All ${expectedChoiceCount} answer options must be distinct.` });
       }
     } else {
       resolvedOptions = Array.isArray(current.options) ? current.options : [];
@@ -384,8 +387,9 @@ router.put('/approve-question/:id', async (req, res, next) => {
 
     const newOptions = JSON.stringify(resolvedOptions);
     const newCorrectIdx = correctIndex !== undefined ? Number(correctIndex) : current.correct_index;
-    if (!Number.isInteger(newCorrectIdx) || newCorrectIdx < 0 || newCorrectIdx > 3) {
-      return res.status(400).json({ error: 'correctIndex must be an integer between 0 and 3.' });
+    const maxIndex = Math.max(1, resolvedOptions.length - 1);
+    if (!Number.isInteger(newCorrectIdx) || newCorrectIdx < 0 || newCorrectIdx > maxIndex) {
+      return res.status(400).json({ error: `correctIndex must be an integer between 0 and ${maxIndex}.` });
     }
 
     const newExpl = explanation !== undefined ? String(explanation).trim() : current.explanation;

@@ -9,7 +9,12 @@
       "difficulty": 1,
       "questionType": "multiple_choice",
       "question": "Which data type is best for storing a decimal value such as 3.14?",
-      "choices": ["int", "bool", "float", "char"],
+      "choices": [
+        "int",
+        "bool",
+        "float",
+        "char"
+      ],
       "correctIndex": 2,
       "explanation": "Floating-point types such as float and double store numbers with fractional parts, whereas int stores whole numbers."
     },
@@ -20,7 +25,10 @@
       "difficulty": 1,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: A 'while' loop continues executing its code block as long as its condition evaluates to true.",
-      "choices": ["TRUE — It repeats while the condition is true", "FALSE — It executes only once", "FALSE — It only runs when the condition is false", "FALSE — It is used only for declaring variables"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "A while loop checks its condition before every iteration and repeats while the condition remains true."
     },
@@ -31,7 +39,12 @@
       "difficulty": 1,
       "questionType": "fill_blank",
       "question": "FILL IN THE BLANK: In C#, Java, Python, and JavaScript, the first element of an array `items[___]` is located at index ___.",
-      "choices": ["1", "0", "-1", "length"],
+      "choices": [
+        "1",
+        "0",
+        "-1",
+        "length"
+      ],
       "correctIndex": 1,
       "explanation": "Zero-based indexing places the very first element of an array at index 0."
     },
@@ -42,7 +55,12 @@
       "difficulty": 2,
       "questionType": "fill_blank",
       "question": "CODE COMPLETION: What value is stored in `result` after running `int result = 17 % 5;`?",
-      "choices": ["3", "2", "3.4", "12"],
+      "choices": [
+        "3",
+        "2",
+        "3.4",
+        "12"
+      ],
       "correctIndex": 1,
       "explanation": "The modulo operator (%) returns the integer remainder of dividing 17 by 5, which is 2."
     },
@@ -53,7 +71,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "What do we call a function that calls itself to solve a smaller instance of the same problem?",
-      "choices": ["Iterative function", "Recursive function", "Lambda function", "Static function"],
+      "choices": [
+        "Iterative function",
+        "Recursive function",
+        "Lambda function",
+        "Static function"
+      ],
       "correctIndex": 1,
       "explanation": "Recursion occurs when a function calls itself until it reaches a terminating base case."
     },
@@ -64,7 +87,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "Which object-oriented principle bundles internal data with methods and restricts direct outside access?",
-      "choices": ["Inheritance", "Polymorphism", "Encapsulation", "Compilation"],
+      "choices": [
+        "Inheritance",
+        "Polymorphism",
+        "Encapsulation",
+        "Compilation"
+      ],
       "correctIndex": 2,
       "explanation": "Encapsulation hides internal state using private fields and exposes controlled access through public methods or properties."
     },
@@ -75,7 +103,10 @@
       "difficulty": 2,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: A class 'Dog' that extends a base class 'Animal' demonstrates Inheritance.",
-      "choices": ["TRUE — Dog inherits members from Animal", "FALSE — This is called Compilation", "FALSE — Subclasses cannot reuse parent methods", "FALSE — Inheritance only applies to interfaces"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "Inheritance allows a child class to reuse and specialize behaviors defined in a parent class."
     },
@@ -102,7 +133,12 @@
       "difficulty": 3,
       "questionType": "multiple_choice",
       "question": "Which data structure operates strictly on the Last-In, First-Out (LIFO) principle?",
-      "choices": ["Queue", "Stack", "Binary Search Tree", "Hash Table"],
+      "choices": [
+        "Queue",
+        "Stack",
+        "Binary Search Tree",
+        "Hash Table"
+      ],
       "correctIndex": 1,
       "explanation": "A stack pushes and pops elements from the top, so the most recently added item is removed first."
     },
@@ -161,7 +197,12 @@
       "difficulty": 1,
       "questionType": "fill_blank",
       "question": "FILL IN THE BLANK: Which HTML element `<___ href=\"https://example.com\">` creates a clickable hyperlink?",
-      "choices": ["link", "a", "href", "url"],
+      "choices": [
+        "link",
+        "a",
+        "href",
+        "url"
+      ],
       "correctIndex": 1,
       "explanation": "The anchor element <a> defines a hyperlink, while <link> links external stylesheets in the document head."
     },
@@ -172,7 +213,12 @@
       "difficulty": 1,
       "questionType": "multiple_choice",
       "question": "What does the acronym CSS stand for in web development?",
-      "choices": ["Computer Style Sheets", "Cascading Style Sheets", "Creative Styling System", "Colorful Style Syntax"],
+      "choices": [
+        "Computer Style Sheets",
+        "Cascading Style Sheets",
+        "Creative Styling System",
+        "Colorful Style Syntax"
+      ],
       "correctIndex": 1,
       "explanation": "CSS stands for Cascading Style Sheets, which controls layout, colors, and typography."
     },
@@ -183,7 +229,12 @@
       "difficulty": 2,
       "questionType": "fill_blank",
       "question": "CODE COMPLETION: In modern JavaScript, `___ API_URL = '/api/v1';` declares a constant reference that cannot be reassigned.",
-      "choices": ["var", "let", "const", "final"],
+      "choices": [
+        "var",
+        "let",
+        "const",
+        "final"
+      ],
       "correctIndex": 2,
       "explanation": "The const keyword creates a block-scoped binding whose reference cannot be reassigned."
     },
@@ -194,7 +245,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "Which HTTP response status code indicates that the requested resource was Not Found?",
-      "choices": ["200 OK", "301 Moved Permanently", "404 Not Found", "500 Internal Server Error"],
+      "choices": [
+        "200 OK",
+        "301 Moved Permanently",
+        "404 Not Found",
+        "500 Internal Server Error"
+      ],
       "correctIndex": 2,
       "explanation": "Status code 404 indicates the server could not find a resource matching the requested URL."
     },
@@ -205,7 +261,10 @@
       "difficulty": 2,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: In REST API design, the HTTP POST method is normally used to create a new resource on the server.",
-      "choices": ["TRUE — POST submits a payload to create a new resource", "FALSE — POST only deletes records", "FALSE — GET is required for creating records", "FALSE — HEAD uploads binary files"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "POST sends a request body to create a subordinate resource, whereas GET only retrieves data."
     },
@@ -248,7 +307,12 @@
       "difficulty": 1,
       "questionType": "multiple_choice",
       "question": "What does 'IP' stand for in the term 'IP address'?",
-      "choices": ["Internet Protocol", "Internal Port", "Internet Provider", "Information Packet"],
+      "choices": [
+        "Internet Protocol",
+        "Internal Port",
+        "Internet Provider",
+        "Information Packet"
+      ],
       "correctIndex": 0,
       "explanation": "IP stands for Internet Protocol, which governs logical addressing and packet routing across networks."
     },
@@ -259,7 +323,10 @@
       "difficulty": 1,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: The primary role of DNS is to translate human-readable domain names into numerical IP addresses.",
-      "choices": ["TRUE — DNS resolves domain names to IP addresses", "FALSE — DNS physically crimps Ethernet cables", "FALSE — DNS replaces the CPU cooler", "FALSE — DNS only works offline"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "The Domain Name System resolves hostnames into IPv4 or IPv6 addresses so packets can reach the destination server."
     },
@@ -270,7 +337,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "Which networking device forwards data packets between separate IP networks?",
-      "choices": ["Layer 2 Switch", "Passive Hub", "Router", "Signal Repeater"],
+      "choices": [
+        "Layer 2 Switch",
+        "Passive Hub",
+        "Router",
+        "Signal Repeater"
+      ],
       "correctIndex": 2,
       "explanation": "A router inspects Layer 3 IP headers and forwards packets between distinct networks such as a local LAN and the wide-area internet."
     },
@@ -297,7 +369,12 @@
       "difficulty": 3,
       "questionType": "fill_blank",
       "question": "FILL IN THE BLANK: Encrypted HTTPS web traffic listens on default TCP port ___.",
-      "choices": ["21", "80", "443", "3306"],
+      "choices": [
+        "21",
+        "80",
+        "443",
+        "3306"
+      ],
       "correctIndex": 2,
       "explanation": "HTTPS uses TCP port 443 by default, whereas unencrypted HTTP uses port 80."
     },
@@ -308,7 +385,12 @@
       "difficulty": 3,
       "questionType": "multiple_choice",
       "question": "How many layers make up the standard OSI networking reference model?",
-      "choices": ["4 layers", "5 layers", "7 layers", "9 layers"],
+      "choices": [
+        "4 layers",
+        "5 layers",
+        "7 layers",
+        "9 layers"
+      ],
       "correctIndex": 2,
       "explanation": "The OSI model defines 7 layers: Physical, Data Link, Network, Transport, Session, Presentation, and Application."
     },
@@ -319,7 +401,12 @@
       "difficulty": 4,
       "questionType": "fill_blank",
       "question": "EXPERT SUBNETTING: How many usable host IPv4 addresses exist inside a `/26` CIDR subnet?",
-      "choices": ["30 usable hosts", "62 usable hosts", "64 usable hosts", "126 usable hosts"],
+      "choices": [
+        "30 usable hosts",
+        "62 usable hosts",
+        "64 usable hosts",
+        "126 usable hosts"
+      ],
       "correctIndex": 1,
       "explanation": "A /26 subnet has 6 host bits (2^6 = 64 total addresses); subtracting the network and broadcast addresses leaves 62 usable hosts."
     },
@@ -330,7 +417,12 @@
       "difficulty": 1,
       "questionType": "fill_blank",
       "question": "SQL COMPLETION: `___ username, total_xp FROM users;` retrieves columns from a database table.",
-      "choices": ["GET", "SELECT", "FETCH", "OPEN"],
+      "choices": [
+        "GET",
+        "SELECT",
+        "FETCH",
+        "OPEN"
+      ],
       "correctIndex": 1,
       "explanation": "The SELECT statement reads and projects rows from one or more tables in SQL."
     },
@@ -341,7 +433,10 @@
       "difficulty": 1,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: A Primary Key column must contain unique, non-null values for every row in a relational table.",
-      "choices": ["TRUE — Primary keys uniquely identify each row and cannot be NULL", "FALSE — Primary keys allow duplicate values", "FALSE — Primary keys are only used for sorting text", "FALSE — A table can have 10 primary keys"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "Entity integrity requires every primary key value to be unique and non-null."
     },
@@ -352,7 +447,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "A column in one table that references the Primary Key of another table is called a...",
-      "choices": ["Super key", "Candidate key", "Foreign key", "Secondary index"],
+      "choices": [
+        "Super key",
+        "Candidate key",
+        "Foreign key",
+        "Secondary index"
+      ],
       "correctIndex": 2,
       "explanation": "A foreign key enforces referential integrity between a child table and a parent table."
     },
@@ -379,7 +479,12 @@
       "difficulty": 3,
       "questionType": "multiple_choice",
       "question": "Which SQL JOIN returns only the rows that have matching values in both joined tables?",
-      "choices": ["LEFT OUTER JOIN", "RIGHT OUTER JOIN", "INNER JOIN", "FULL OUTER JOIN"],
+      "choices": [
+        "LEFT OUTER JOIN",
+        "RIGHT OUTER JOIN",
+        "INNER JOIN",
+        "FULL OUTER JOIN"
+      ],
       "correctIndex": 2,
       "explanation": "INNER JOIN returns only rows that satisfy the join predicate in both tables."
     },
@@ -406,7 +511,12 @@
       "difficulty": 1,
       "questionType": "multiple_choice",
       "question": "Which of the following is the strongest and most resilient password against brute-force attacks?",
-      "choices": ["password123", "Warrior2026", "qwertyuiop", "T7#v!pL9@xQ2$mK8"],
+      "choices": [
+        "password123",
+        "Warrior2026",
+        "qwertyuiop",
+        "T7#v!pL9@xQ2$mK8"
+      ],
       "correctIndex": 3,
       "explanation": "High-entropy passphrases mixing length, uppercase, lowercase, digits, and symbols resist dictionary and brute-force cracking."
     },
@@ -417,7 +527,10 @@
       "difficulty": 1,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: A deceptive email impersonating your bank to steal your login credentials is a Phishing attack.",
-      "choices": ["TRUE — Impersonation messages designed to steal credentials are Phishing", "FALSE — That is called Disk Defragmentation", "FALSE — Phishing only happens on calculators", "FALSE — It is a hardware upgrade"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "Phishing uses social engineering to trick users into revealing sensitive credentials or installing malware."
     },
@@ -428,7 +541,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "Requiring both a secret password and a 6-digit one-time code sent to your email or phone is known as...",
-      "choices": ["Single Sign-On (SSO)", "Multi-Factor / Two-Factor Authentication (2FA)", "Plaintext Hashing", "Port Forwarding"],
+      "choices": [
+        "Single Sign-On (SSO)",
+        "Multi-Factor / Two-Factor Authentication (2FA)",
+        "Plaintext Hashing",
+        "Port Forwarding"
+      ],
       "correctIndex": 1,
       "explanation": "Two-factor authentication combines something you know (password) with something you possess (OTP device/inbox)."
     },
@@ -487,7 +605,12 @@
       "difficulty": 1,
       "questionType": "multiple_choice",
       "question": "Which hardware component fetches, decodes, and executes program instructions as the brain of the computer?",
-      "choices": ["RAM", "CPU (Central Processing Unit)", "NVMe SSD", "Power Supply"],
+      "choices": [
+        "RAM",
+        "CPU (Central Processing Unit)",
+        "NVMe SSD",
+        "Power Supply"
+      ],
       "correctIndex": 1,
       "explanation": "The CPU executes arithmetic, logic, and control instructions for running programs."
     },
@@ -498,7 +621,10 @@
       "difficulty": 1,
       "questionType": "true_false",
       "question": "TRUE OR FALSE: Data stored in volatile RAM is erased as soon as the computer loses electrical power.",
-      "choices": ["TRUE — RAM is volatile and loses data when powered off", "FALSE — RAM stores files permanently like an SSD", "FALSE — RAM is located inside the monitor cable", "FALSE — Turning off power doubles RAM capacity"],
+      "choices": [
+        "True",
+        "False"
+      ],
       "correctIndex": 0,
       "explanation": "Volatile memory (DRAM/SRAM) requires continuous power to retain bits, unlike non-volatile SSD or HDD storage."
     },
@@ -509,7 +635,12 @@
       "difficulty": 2,
       "questionType": "fill_blank",
       "question": "BINARY CONVERSION: The 4-bit binary value `1010` equals ___ in base-10 decimal.",
-      "choices": ["8", "10", "12", "14"],
+      "choices": [
+        "8",
+        "10",
+        "12",
+        "14"
+      ],
       "correctIndex": 1,
       "explanation": "In binary positional notation, 1010 equals (1 * 8) + (0 * 4) + (1 * 2) + (0 * 1) = 10."
     },
@@ -520,7 +651,12 @@
       "difficulty": 2,
       "questionType": "multiple_choice",
       "question": "How many binary bits make up 1 standard byte?",
-      "choices": ["4 bits", "8 bits", "16 bits", "32 bits"],
+      "choices": [
+        "4 bits",
+        "8 bits",
+        "16 bits",
+        "32 bits"
+      ],
       "correctIndex": 1,
       "explanation": "One byte consists of 8 bits and can represent 256 distinct values (0 through 255)."
     },
@@ -580,10 +716,8 @@
       "questionType": "true_false",
       "question": "TRUE OR FALSE: In machine learning, a training dataset is used to fit model parameters while a test dataset evaluates unseen generalization.",
       "choices": [
-        "TRUE — Separating training and test sets measures how well the model generalizes",
-        "FALSE — A model should only ever be tested on the exact same training examples",
-        "FALSE — Test datasets are only used to format CSS stylesheets",
-        "FALSE — Training data must always be deleted before training starts"
+        "True",
+        "False"
       ],
       "correctIndex": 0,
       "explanation": "Holding out a separate test set ensures the model is evaluated on data it did not memorize during training."
@@ -595,7 +729,12 @@
       "difficulty": 2,
       "questionType": "fill_blank",
       "question": "FILL IN THE BLANK: The ReLU activation function outputs `max(0, x)`, which introduces `___` into a neural network.",
-      "choices": ["non-linearity", "packet loss", "deadlock", "HTML markup"],
+      "choices": [
+        "non-linearity",
+        "packet loss",
+        "deadlock",
+        "HTML markup"
+      ],
       "correctIndex": 0,
       "explanation": "Without non-linear activation functions like ReLU, stacked linear layers would collapse into a single linear transformation."
     },
@@ -622,7 +761,12 @@
       "difficulty": 4,
       "questionType": "multiple_choice",
       "question": "What is the time and memory complexity of standard full self-attention with respect to sequence length N?",
-      "choices": ["O(N^2)", "O(log N)", "O(1)", "O(N)"],
+      "choices": [
+        "O(N^2)",
+        "O(log N)",
+        "O(1)",
+        "O(N)"
+      ],
       "correctIndex": 0,
       "explanation": "Full self-attention computes an N by N attention matrix across all token pairs, scaling quadratically with sequence length."
     },
@@ -650,10 +794,8 @@
       "questionType": "true_false",
       "question": "TRUE OR FALSE: Low-fidelity wireframes help teams validate screen structure and navigation early before spending time on final visual polish.",
       "choices": [
-        "TRUE — Early wireframes make structural changes fast and inexpensive",
-        "FALSE — Wireframes must include final production animations and shaders first",
-        "FALSE — Wireframes can only be drawn after the database is deployed",
-        "FALSE — Wireframes replace all software testing completely"
+        "True",
+        "False"
       ],
       "correctIndex": 0,
       "explanation": "Sketching simple wireframes early uncovers layout and flow problems before expensive engineering work begins."

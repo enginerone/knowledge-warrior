@@ -3,6 +3,9 @@ const MAX_SUBJECT_LEVEL = 100;
 const MAX_BATTLE_XP_AWARD = 350;
 const STAGE_WIN_COIN_REWARD = 15;
 const BOSS_WIN_COIN_REWARD = 25;
+const SIDE_QUEST_WIN_COIN_REWARD = 25;
+const SIDE_QUEST_PERFECT_BONUS_COINS = 10;
+const DAILY_REWARD_COINS = 50;
 const INACTIVITY_TIMEOUT_SECONDS = 3600;
 
 const DEFAULT_SUBJECTS = [
@@ -115,18 +118,27 @@ function getStageWinCoinReward(stageIndex, isBoss = false) {
   return Boolean(isBoss) || numericStage >= 3 ? BOSS_WIN_COIN_REWARD : STAGE_WIN_COIN_REWARD;
 }
 
+function getSideQuestWinCoinReward(correctAnswers = 0, totalAnswers = 0) {
+  const perfectBonus = totalAnswers >= 5 && correctAnswers >= totalAnswers ? SIDE_QUEST_PERFECT_BONUS_COINS : 0;
+  return SIDE_QUEST_WIN_COIN_REWARD + perfectBonus;
+}
+
 module.exports = {
   MIN_SUBJECT_LEVEL,
   MAX_SUBJECT_LEVEL,
   MAX_BATTLE_XP_AWARD,
   STAGE_WIN_COIN_REWARD,
   BOSS_WIN_COIN_REWARD,
+  SIDE_QUEST_WIN_COIN_REWARD,
+  SIDE_QUEST_PERFECT_BONUS_COINS,
+  DAILY_REWARD_COINS,
   INACTIVITY_TIMEOUT_SECONDS,
   DEFAULT_SUBJECTS,
   xpToNextSubjectLevel,
   getBadgeTierForLevel,
   getReviveCoinCostForLevel,
   getStageWinCoinReward,
+  getSideQuestWinCoinReward,
   calculateGlobalLevel,
   applySequentialSubjectXp,
   buildDefaultSubjectRow,
